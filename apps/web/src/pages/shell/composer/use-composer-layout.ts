@@ -139,7 +139,7 @@ export function useComposerLayout(draft: string, hasChips: boolean) {
     if (!resting) return;
     composerLayoutRef.current = resting;
     // Grow from the fixed bottom edge so the controls stay put.
-    const timing = { duration: 120, easing: "cubic-bezier(0.2, 0, 0, 1)" };
+    const timing = { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" };
     composerAnimationsRef.current = [
       bar.animate(
         [
