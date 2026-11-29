@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type {
@@ -65,6 +66,7 @@ import { galleryImageKey, ImageGalleryProvider } from "./image-gallery";
 import { MessageView } from "./message-view";
 import { QuoteSelectionButton } from "./quote-selection-button";
 import { useReplyAnnouncement } from "./use-reply-announcement";
+import { useUnseenReplies } from "./use-unseen-replies";
 
 /** Bubbles stop at a readable line length instead of stretching with wide windows. */
 export function bubbleFrameWidth(role: ThreadMessage["role"]) {
@@ -219,6 +221,7 @@ export const Transcript = memo(function Transcript({
       (message.botId ? (peerBot(message.botId)?.name ?? memberName?.(message.botId)) : undefined) ??
       t`Bot`,
   );
+  const unseenReplies = useUnseenReplies(messages, atEnd);
   const messageById = useMemo(
     () => new Map(messages.map((message) => [message.id, message])),
     [messages],
@@ -859,8 +862,12 @@ export const Transcript = memo(function Transcript({
       <Button
         ref={jumpButtonRef}
         variant="floating"
-        size="icon-lg"
-        aria-label={t`Jump to latest`}
+        size={unseenReplies > 0 ? "lg" : "icon-lg"}
+        aria-label={
+          unseenReplies > 0
+            ? t`Jump to latest, ${plural(unseenReplies, { one: "# new message", other: "# new messages" })}`
+            : t`Jump to latest`
+        }
         aria-hidden={atEnd}
         tabIndex={atEnd ? -1 : 0}
         onClick={jumpToLatest}
@@ -869,6 +876,9 @@ export const Transcript = memo(function Transcript({
         }`}
       >
         <ArrowDown strokeWidth={1.8} className="size-[17px]" />
+        {unseenReplies > 0
+          ? t`${plural(unseenReplies, { one: "# new message", other: "# new messages" })}`
+          : null}
       </Button>
     </div>
   );

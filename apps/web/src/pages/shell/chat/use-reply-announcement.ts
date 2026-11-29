@@ -1,7 +1,9 @@
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { ThreadMessage } from "@rakazo/contracts";
-import { isPeerReceiptBlocks, selectableMessageText, truncatedPlainText } from "@rakazo/core";
+import { selectableMessageText, truncatedPlainText } from "@rakazo/core";
 import { useEffect, useRef, useState } from "react";
+import type { ShownMessages } from "./reply-arrivals";
+import { arrivedReplies, shownMessages } from "./reply-arrivals";
 
 const ANNOUNCED_CHARS = 200;
 const REPEAT_GAP_MS = 100;
@@ -17,25 +19,15 @@ export function useReplyAnnouncement(
   messages: readonly ThreadMessage[],
   senderName: (message: ThreadMessage) => string,
 ): string {
-  const shown = useRef<{ ids: ReadonlySet<string>; lastSeq: number } | null>(null);
+  const shown = useRef<ShownMessages | null>(null);
   const [announcement, setAnnouncement] = useState<{ text: string; repeat: boolean } | null>(null);
   const nameOf = useRef(senderName);
   nameOf.current = senderName;
   useEffect(() => {
-    const finished = messages.filter((message) => !message.id.startsWith("progress:"));
     const previous = shown.current;
-    shown.current = {
-      ids: new Set(finished.map((message) => message.id)),
-      lastSeq: finished.reduce((last, message) => Math.max(last, message.seq), 0),
-    };
+    shown.current = shownMessages(messages);
     if (!previous) return;
-    const reply = finished.findLast(
-      (message) =>
-        message.role === "bot" &&
-        message.seq > previous.lastSeq &&
-        !previous.ids.has(message.id) &&
-        !isPeerReceiptBlocks(message.blocks),
-    );
+    const reply = arrivedReplies(previous, messages).at(-1);
     const text = reply ? truncatedPlainText(selectableMessageText(reply), ANNOUNCED_CHARS) : "";
     if (reply && text) {
       const next = `${nameOf.current(reply)}: ${text}`;
