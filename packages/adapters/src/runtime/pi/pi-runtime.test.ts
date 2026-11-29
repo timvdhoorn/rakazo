@@ -32,6 +32,22 @@ describe("connector tool labels", () => {
     );
   });
 
+  it("names an MCP tool's server instead of its slug", () => {
+    const mcp: ConnectorTool = {
+      name: "mcp__integration-3d2438f4__execute",
+      description: "",
+      inputSchema: {},
+      label: "Google Calendar",
+      route: {
+        connectorId: "mcp",
+        resourceId: "server-1",
+        resourceRevision: 1,
+        toolName: "execute",
+      },
+    };
+    expect(describeToolActivity(mcp.name, {}, () => mcp)).toBe("Using Google Calendar");
+  });
+
   it("shows a label or the actions a batch runs instead of the model's tool name", () => {
     expect(describeToolActivity(search.name, { queries: [] }, (name) => tools.get(name))).toBe(
       "Finding tools",

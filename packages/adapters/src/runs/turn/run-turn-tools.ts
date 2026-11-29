@@ -72,6 +72,7 @@ function showToolStep(ctx: RunContext, event: RuntimeEvent<"tool">) {
 export async function onToolCalled(ctx: RunContext, event: RuntimeEvent<"tool">): Promise<boolean> {
   const { deps, run, runId, bot, thread } = ctx;
   const { reply } = ctx.state;
+  const stepNames = connectorStepNames(ctx.tools.connector.get(event.name), event.args);
   // Preserve event ordering when the throttle still holds recent narration: the
   // client must see that text before the tool call it describes.
   await flushProgress(ctx);
@@ -94,7 +95,12 @@ export async function onToolCalled(ctx: RunContext, event: RuntimeEvent<"tool">)
     botId: bot.id,
     type: "agent.tool.called",
     runId,
-    payload: { name: event.name, executionId: event.executionId },
+    payload: {
+      name: event.name,
+      executionId: event.executionId,
+      // What the stored step shows, so the live step matches it before the snapshot arrives.
+      ...(stepNames.length === 1 ? { label: stepNames[0] } : {}),
+    },
   });
   await showNarrationStatus(ctx, heldNote);
   tryFlushPendingTools(reply);

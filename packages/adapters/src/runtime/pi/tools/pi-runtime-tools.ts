@@ -209,7 +209,7 @@ export function describeToolActivity(
   const tool = findTool?.(toolName);
   const actions = batchStepActions(tool, args);
   if (actions.length > 0) return `Using ${actions.join(", ")}`;
-  if (tool?.label) return tool.label;
+  if (tool?.label) return tool.route?.connectorId === "mcp" ? `Using ${tool.label}` : tool.label;
   if (toolName === FIND_TOOL) return "Finding a tool";
   const detail = (value: unknown): string => {
     const text = sanitizeSensitiveText(String(value ?? ""))

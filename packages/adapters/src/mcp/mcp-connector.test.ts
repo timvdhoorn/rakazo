@@ -745,6 +745,12 @@ describe("MCP connector session cache", () => {
         botId: "bot-1",
         signal: new AbortController().signal,
       } as never);
+      expect(tools.map(({ name, label }) => [name, label])).toEqual([
+        ["mcp__slug-a__echo", "Notion (slug-a)"],
+        ["mcp__slug-b__echo", "Notion (slug-b)"],
+        ["mcp__slug-c__unavailable", undefined],
+        ["mcp__slug-d__echo", "Docs"],
+      ]);
       expect(tools.map(({ name, route }) => [name, route?.catalogGroup])).toEqual([
         ["mcp__slug-a__echo", "Notion (slug-a)"],
         ["mcp__slug-b__echo", "Notion (slug-b)"],

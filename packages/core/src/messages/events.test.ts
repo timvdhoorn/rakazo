@@ -152,6 +152,18 @@ describe("reduceLiveMessageBlocks", () => {
     ]);
   });
 
+  it("shows a call's own label instead of its raw tool name", () => {
+    const blocks = reduceLiveMessageBlocks([{ kind: "progress", text: "Done." }], {
+      type: "tool",
+      name: "mcp__integration-3d2438f4__execute",
+      label: "Google Calendar",
+    });
+    expect(blocks).toContainEqual({
+      kind: "steps",
+      steps: [{ label: "Google Calendar", count: 1 }],
+    });
+  });
+
   it("keeps a tool waiting on an unfinished sentence when a reset drops the text", () => {
     let blocks = reduceLiveMessageBlocks([], {
       type: "progress",
@@ -764,6 +776,11 @@ describe("humanizeToolName", () => {
 
   it("turns a lowercase builtin tool name into a readable label", () => {
     expect(humanizeToolName("request_takeover")).toBe("Request takeover");
+  });
+
+  it("keeps the capitals of a name that is already a label", () => {
+    expect(humanizeToolName("Google Calendar")).toBe("Google Calendar");
+    expect(humanizeToolName("GitHub")).toBe("GitHub");
   });
 });
 

@@ -125,6 +125,7 @@ export function projectMessages(
       live.blocks = reduceLiveMessageBlocks(live.blocks, {
         type: "tool",
         name: String(payload.name ?? ""),
+        label: typeof payload.label === "string" ? payload.label : undefined,
       });
       live.meta = {
         ...live.meta,
@@ -326,7 +327,7 @@ function clampRunFailure(message: string): string {
 
 export type LiveMessageUpdate =
   | { type: "progress"; payload: Record<string, unknown> | undefined }
-  | { type: "tool"; name: string };
+  | { type: "tool"; name: string; label?: string };
 
 export function reduceLiveMessageBlocks(
   current: readonly MessageBlock[],
@@ -355,7 +356,7 @@ export function reduceLiveMessageBlocks(
         : "";
   const pendingToolNames = [
     ...(tail?.kind === "progress" ? (tail.pendingToolNames ?? []) : []),
-    ...(update.type === "tool" ? [update.name] : []),
+    ...(update.type === "tool" ? [update.label ?? update.name] : []),
   ];
   const activity =
     update.type === "progress"
@@ -621,8 +622,10 @@ export function appendToolCallSegment(
 export function humanizeToolName(name: string): string {
   const spaced = name.replace(/_/g, " ").trim();
   if (!spaced) return name;
-  const lower = spaced.toLowerCase();
-  return lower.charAt(0).toUpperCase() + lower.slice(1);
+  // Tool names spell their words with underscores. Text without one is already a label, like a
+  // connected app's name, and keeps its capitals.
+  const text = name.includes("_") ? spaced.toLowerCase() : spaced;
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** "GMAIL_SEND_EMAIL" on Gmail's page reads as "Send email": the app is already the page title. */
