@@ -4,13 +4,19 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { LoadEarlierButton } from "./thread-list-controls";
+import { LoadEarlierButton, ThreadWorkingFooter } from "./thread-list-controls";
 
 vi.mock("@lingui/react/macro", () => ({ useLingui: () => ({ t: String.raw }) }));
 vi.mock("../../lib/appearance/appearance", () => ({
   mobileTokens: () => ({ mutedForeground: "#777" }),
 }));
-vi.mock("../bots/activity-mark", () => ({ ActivityMark: () => null }));
+const marks = vi.hoisted(() => [] as Array<{ bots: { composing?: boolean }[]; label?: string }>);
+vi.mock("../bots/activity-mark", () => ({
+  ActivityMark: (props: { bots: { composing?: boolean }[]; label?: string }) => {
+    marks.push(props);
+    return null;
+  },
+}));
 vi.mock("./scroll-to-bottom-button", () => ({ ScrollToBottomButton: () => null }));
 vi.mock("react-native", () => ({
   ActivityIndicator: ({ accessibilityLabel }: { accessibilityLabel: string }) => (
@@ -53,6 +59,27 @@ it.each([false, true])("keeps button semantics and behavior with loading=%s", as
 
     await act(async () => button?.click());
     expect(onPress).toHaveBeenCalledTimes(loading ? 0 : 1);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("turns the working avatars into dots only while no label names the activity", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const bots = [{ id: "a", color: "#111", name: "A" }];
+  try {
+    await act(async () => root.render(<ThreadWorkingFooter bots={bots} atBottom />));
+    await act(async () =>
+      root.render(<ThreadWorkingFooter bots={bots} atBottom label="Searching the web" />),
+    );
+    expect(marks.map((mark) => [mark.label, mark.bots[0]?.composing])).toEqual([
+      [undefined, true],
+      ["Searching the web", undefined],
+    ]);
   } finally {
     await act(async () => root.unmount());
     host.remove();

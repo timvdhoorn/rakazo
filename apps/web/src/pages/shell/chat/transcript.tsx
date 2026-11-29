@@ -313,8 +313,9 @@ export const Transcript = memo(function Transcript({
   const shownItems = showTail ? items.slice(-FIRST_FRAME_ROWS) : items;
   const continuedSenderIds = continuedSenderMessageIds(shownItems, separatorIds, unreadDividerId);
   const activityLine = useHeldLabel(liveActivityLine(messages));
-  const workingLabel =
-    activityLine ?? (workingRoutine ? t`Running ${workingRoutine}…` : t`Thinking…`);
+  const namedActivity =
+    activityLine ?? (workingRoutine ? t`Running ${workingRoutine}…` : undefined);
+  const workingLabel = namedActivity ?? t`Thinking…`;
   const [quoteDraft, setQuoteDraft] = useState<{
     message: ThreadMessage;
     text: string;
@@ -849,7 +850,11 @@ export const Transcript = memo(function Transcript({
           !messages.some(
             (message) => message.id.startsWith("progress:") && liveMessageComposing(message.blocks),
           ) ? (
-            <ActiveBotGlyph bots={workingBots} label={workingLabel} />
+            <ActiveBotGlyph
+              bots={workingBots}
+              label={workingLabel}
+              thinking={namedActivity === undefined}
+            />
           ) : null}
         </div>
       </ImageGalleryProvider>

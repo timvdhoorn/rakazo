@@ -578,8 +578,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
       }))}
       atBottom={!scroll.state.detached}
       label={
-        activityLine ??
-        (workingRoutine ? t`Running ${ph({ name: workingRoutine })}…` : t`Thinking…`)
+        activityLine ?? (workingRoutine ? t`Running ${ph({ name: workingRoutine })}…` : undefined)
       }
     />
   );

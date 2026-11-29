@@ -6,14 +6,17 @@ import type { ActivityMarkBot } from "../bots/activity-mark";
 import { ActivityMark } from "../bots/activity-mark";
 import { ScrollToBottomButton } from "./scroll-to-bottom-button";
 
-/** The bots still working on a reply, under the newest message. */
+/**
+ * The bots still working on a reply, under the newest message. Without a `label` (nothing
+ * named to show) every bot's avatar turns into the typing dots.
+ */
 export function ThreadWorkingFooter({
   bots,
   label,
   atBottom,
 }: {
   bots: ReadonlyArray<ActivityMarkBot & { name?: string }>;
-  label: string;
+  label?: string;
   atBottom: boolean;
 }) {
   const { t } = useLingui();
@@ -28,7 +31,11 @@ export function ThreadWorkingFooter({
       accessibilityRole="text"
       style={{ minHeight: 40, marginTop: 12, justifyContent: "center" }}
     >
-      <ActivityMark bots={bots} atBottom={atBottom} label={label} />
+      <ActivityMark
+        bots={label === undefined ? bots.map((bot) => ({ ...bot, composing: true })) : bots}
+        atBottom={atBottom}
+        label={label}
+      />
     </View>
   );
 }

@@ -38,4 +38,20 @@ describe("collaboration transcript markers", () => {
     expect(html).toContain("rakazo-mascot-avatar-body-working");
     expect(html).toContain('<span class="text-shimmer">Searching the web: injury news</span>');
   });
+
+  it("shows dots beside the avatar while the bot only thinks", () => {
+    const html = renderToString(
+      <ActiveBotGlyph
+        bots={[{ botId: "research", color: "#14B8A6", status: "running" }]}
+        label="Thinking…"
+        thinking
+      />,
+    );
+
+    expect(html).toContain('data-thinking="true"');
+    expect(html).toContain('data-testid="busy-dots"');
+    expect(html).toContain("rakazo-mascot-avatar-body-working");
+    expect(html).not.toContain("text-shimmer");
+    expect(html).toContain('<span class="sr-only">Thinking…</span>');
+  });
 });
