@@ -21,6 +21,7 @@ type HeaderOptions = {
   headerShown?: boolean;
   headerTransparent?: boolean;
   headerStyle?: { backgroundColor: string };
+  unstable_headerLeftItems?: () => HeaderItem[];
   unstable_headerRightItems?: () => HeaderItem[];
 };
 
@@ -74,6 +75,7 @@ function Inbox({ embedded = false }: { embedded?: boolean }) {
     activityMode: false,
     toggleActivityMode,
     runCreateAction,
+    accountInitials: "AL",
   });
   return <p>{embedded ? "Embedded inbox" : "Compact inbox"}</p>;
 }
@@ -122,6 +124,10 @@ it.each([false, true])(
       if (!split) {
         expect(home.options.headerTransparent).toBe(true);
         expect(home.options.headerStyle).toEqual({ backgroundColor: "transparent" });
+        const left = home.options.unstable_headerLeftItems?.() ?? [];
+        expect(left.map((item) => [item.label, item.accessibilityLabel])).toEqual([
+          ["AL", "Account"],
+        ]);
         const right = home.options.unstable_headerRightItems?.() ?? [];
         expect(right.map((item) => item.accessibilityLabel)).toEqual([
           "Activity",
@@ -143,11 +149,13 @@ it("leaves the navigation bar alone from the embedded inbox", () => {
 
 it("wires the compact header items to their actions", () => {
   act(() => root.render(<Inbox />));
+  const [account] = home.options.unstable_headerLeftItems?.() ?? [];
   const [activity, search, create] = home.options.unstable_headerRightItems?.() ?? [];
+  account?.onPress();
   search?.onPress();
   activity?.onPress();
   for (const item of create?.menu?.items ?? []) item.onPress();
-  expect(home.push.mock.calls).toEqual([["/search"]]);
+  expect(home.push.mock.calls).toEqual([["/account"], ["/search"]]);
   expect(toggleActivityMode).toHaveBeenCalledOnce();
   expect(runCreateAction.mock.calls).toEqual([["bot"], ["group"], ["space"]]);
 });

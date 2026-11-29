@@ -7,8 +7,8 @@ import type { CreateAction } from "./create-chooser";
 import { createMenuItems } from "./create-chooser";
 
 /**
- * Liquid Glass home header: activity and search together on the right, and create on its own
- * glass after them. Account and integrations sit in the bottom toolbar (`InboxToolbar`).
+ * Liquid Glass home header: account on the left; activity and search together on the right, and
+ * create on its own glass after them. Integrations sit in the bottom toolbar (`InboxToolbar`).
  */
 export function useInboxHeader({
   nativeHeader,
@@ -18,6 +18,7 @@ export function useInboxHeader({
   toggleActivityMode,
   runCreateAction,
   headerTitle,
+  accountInitials,
 }: {
   nativeHeader: boolean;
   ready: boolean;
@@ -26,6 +27,7 @@ export function useInboxHeader({
   toggleActivityMode: () => void;
   runCreateAction: (action: CreateAction) => void;
   headerTitle?: () => ReactNode;
+  accountInitials: string;
 }) {
   const navigation = useNavigation();
   const router = useRouter();
@@ -40,6 +42,14 @@ export function useInboxHeader({
       headerStyle: { backgroundColor: "transparent" },
       title: "",
       headerTitle,
+      unstable_headerLeftItems: () => [
+        {
+          type: "button" as const,
+          label: accountInitials,
+          accessibilityLabel: t`Account`,
+          onPress: () => router.push("/account"),
+        },
+      ],
       unstable_headerRightItems: () => [
         {
           type: "button" as const,
@@ -84,6 +94,7 @@ export function useInboxHeader({
     toggleActivityMode,
     runCreateAction,
     headerTitle,
+    accountInitials,
     router,
     t,
     locale,

@@ -65,6 +65,7 @@ import { offerSelfHostedSupportOnce } from "../lib/billing/self-hosted-support";
 import { AvatarViewportScope, createAvatarViewport } from "../lib/bots/avatar-life";
 import { mobileLogoAvatarActivity } from "../lib/bots/logo-avatar-activity";
 import { useUiLocale } from "../lib/i18n/i18n";
+import { accountInitials } from "../lib/inbox/account-initials";
 import { useArchivedCount } from "../lib/inbox/archived/use-archived-count";
 import { chatRpc } from "../lib/inbox/chat-rpc";
 import type { CreateAction } from "../lib/inbox/create-chooser";
@@ -436,7 +437,7 @@ function Home({ embedded, onSelectSpace, onShareSelect }: InboxPaneProps & { emb
     if (badgeCount === null || badgeLoad === null) return;
     void syncInboxAppBadge(badgeCount, badgeLoad.generation);
   }, [badgeCount, badgeLoad]);
-  const initials = accountDisplay(me ?? {}, t`You`).initial ?? "?";
+  const initials = accountInitials(accountDisplay(me ?? {}, t`You`).label);
   const organizeSpace = organizeTarget
     ? organizeTarget.spaceId === me?.spaceId
       ? { bots, groups, botSections }
@@ -679,6 +680,7 @@ function Home({ embedded, onSelectSpace, onShareSelect }: InboxPaneProps & { emb
     toggleActivityMode,
     runCreateAction,
     headerTitle,
+    accountInitials: initials,
   });
 
   const openBot = useCallback(
