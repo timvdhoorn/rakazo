@@ -48,6 +48,25 @@ export async function markThreadUnreadForMembers(
   );
 }
 
+/**
+ * Sending a message counts as reading the chat up to it: the author's unread dot goes off and
+ * their read position moves to the message. A chat with no read state for them is already
+ * caught up, and a snooze stays.
+ */
+export async function markThreadReadForAuthor(
+  tx: Prisma.TransactionClient,
+  input: { threadId: string; seq: number; authorUserId: string },
+): Promise<void> {
+  await runAsSystemInTransaction(
+    tx,
+    "mark a chat read for the person who just wrote in it",
+    () =>
+      tx.$executeRaw`
+      UPDATE thread_reads SET unread = false, "lastReadSeq" = GREATEST("lastReadSeq", ${input.seq}::int)
+      WHERE "threadId" = ${input.threadId} AND "userId" = ${input.authorUserId}`,
+  );
+}
+
 /** A cleared chat has nothing left to read, for anyone. Snoozes stay. */
 export async function clearThreadReads(tx: Prisma.TransactionClient, threadId: string) {
   await runAsSystemInTransaction(

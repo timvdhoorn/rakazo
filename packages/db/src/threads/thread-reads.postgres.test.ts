@@ -273,6 +273,17 @@ describePostgres("each member's own read state (PostgreSQL)", () => {
     await expect(asSystem(prisma).threadRead.count({ where: { threadId } })).resolves.toBe(0);
   });
 
+  it("counts a member's own message as reading the chat, for them only", async () => {
+    await post(ada, { role: "bot", text: "Dinner is booked." });
+    expect(await unread(ada)).toBe(true);
+    expect(await unread(bea)).toBe(true);
+
+    const reply = await post(ada, { role: "user", text: "Thanks, see you there." });
+    expect(await stateOf(ada)).toEqual({ unread: false, lastReadSeq: reply.seq });
+    expect(await unread(bea)).toBe(true);
+    await expect(countUnreadInboxChats(prisma, { spaceId: space, userId: ada })).resolves.toBe(0);
+  });
+
   it("deletes a member's read state when they leave, and stops marking chats for them", async () => {
     await post(ada, { role: "bot", text: "Shopping list is ready." });
     expect(await unread(bea)).toBe(true);
