@@ -5,6 +5,7 @@ import { deriveMessageQuote, messageReplyPreview } from "./message-quote.js";
 import {
   channelMessageSender,
   isPageOriginReply,
+  joinedBubbleMessageIds,
   memberMessageAlerts,
   messageUnreadFor,
   otherAuthor,
@@ -381,5 +382,48 @@ describe("page card replies", () => {
     const text = messageReplyPreview([{ kind: "text", text: "hi" }], "bot");
     expect(text.page).toBeUndefined();
     expect(isPageOriginReply({ replyPreview: text })).toBe(false);
+  });
+});
+
+describe("joinedBubbleMessageIds", () => {
+  const text = [{ kind: "text", text: "hi" }] as const;
+  const row = (
+    id: string,
+    role: "user" | "bot",
+    botId?: string,
+    blocks: MessageBlock[] = [...text],
+  ) => ({ kind: "message", message: { id, role, botId, blocks, createdAt: "" } }) as never;
+
+  it("joins neighbouring bubbles from one sender and leaves other senders apart", () => {
+    const { above, below } = joinedBubbleMessageIds(
+      [
+        row("a", "user"),
+        row("b", "user"),
+        row("c", "bot", "b1"),
+        row("d", "bot", "b1"),
+        row("e", "bot", "b2"),
+      ],
+      new Set(),
+      null,
+    );
+    expect([...above]).toEqual(["b", "d"]);
+    expect([...below]).toEqual(["a", "c"]);
+  });
+
+  it("ends a run at a time separator, the unread divider and a message without a bubble", () => {
+    const card = row("card", "bot", "b1", [{ kind: "steps", steps: [] }]);
+    const { above } = joinedBubbleMessageIds(
+      [
+        row("a", "bot", "b1"),
+        row("b", "bot", "b1"),
+        row("c", "bot", "b1"),
+        card,
+        row("d", "bot", "b1"),
+        row("e", "bot", "b1"),
+      ],
+      new Set(["b"]),
+      "c",
+    );
+    expect([...above]).toEqual(["e"]);
   });
 });

@@ -14,6 +14,7 @@ import {
   expandPeerReplies,
   groupVoiceChats,
   isPeerReceiptBlocks,
+  joinedBubbleMessageIds,
   liveActivityLine,
   liveMessageComposing,
   peerExchangeLines,
@@ -312,6 +313,7 @@ export const Transcript = memo(function Transcript({
   );
   const shownItems = showTail ? items.slice(-FIRST_FRAME_ROWS) : items;
   const continuedSenderIds = continuedSenderMessageIds(shownItems, separatorIds, unreadDividerId);
+  const joinedBubbles = joinedBubbleMessageIds(shownItems, separatorIds, unreadDividerId);
   const workingLabel =
     liveActivityLine(messages) ?? (workingRoutine ? t`Running ${workingRoutine}…` : t`Thinking…`);
   const [quoteDraft, setQuoteDraft] = useState<{
@@ -786,6 +788,8 @@ export const Transcript = memo(function Transcript({
                         onOpenPeerMessages={onOpenPeerMessages}
                         peerExchange={exchanges.lines.get(message.id)}
                         hideSenderLabel={continuedSenderIds.has(message.id)}
+                        joinAbove={joinedBubbles.above.has(message.id)}
+                        joinBelow={joinedBubbles.below.has(message.id)}
                         onAnswer={onAnswer}
                         speakerName={
                           peerReceipt

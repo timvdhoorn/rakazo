@@ -809,8 +809,23 @@ const textStyles: Scenario = {
   ],
 };
 
+const bubbleGroups: Scenario = {
+  id: "bubble-groups",
+  label: "Bubble groups",
+  messages: [
+    user("Can you check the numbers?"),
+    user("Mainly the Q3 revenue."),
+    user("And the churn."),
+    say("Sure, checking the sheet now."),
+    say("Revenue is up 14%."),
+    say("Churn dropped to 2.7%."),
+    user("Great, thanks."),
+  ],
+};
+
 const SCENARIOS: Scenario[] = [
   conversation,
+  bubbleGroups,
   textStyles,
   questions,
   approvals,

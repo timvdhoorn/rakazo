@@ -101,6 +101,40 @@ export function continuedSenderMessageIds(
 }
 
 /**
+ * Neighbouring bubbles from one sender join: `above` holds messages whose bubble continues the
+ * one before it, `below` those whose bubble is continued by the next. A message without a text
+ * bubble, a time separator and the unread divider each end a run.
+ */
+export function joinedBubbleMessageIds(
+  items: readonly ThreadItem<SenderMessage>[],
+  separatorIds: ReadonlySet<string>,
+  unreadDividerId: string | null,
+): { above: Set<string>; below: Set<string> } {
+  const above = new Set<string>();
+  const below = new Set<string>();
+  let previous: { id: string; sender: string } | undefined;
+  for (const item of items) {
+    if (item.kind === "voiceChat") {
+      previous = undefined;
+      continue;
+    }
+    const { id, role, botId, author, blocks } = item.message;
+    const hasBubble = blocks.some((block) => block.kind === "text" || block.kind === "progress");
+    if ((role !== "bot" && role !== "user") || !hasBubble) {
+      previous = undefined;
+      continue;
+    }
+    const sender = role === "bot" ? `bot:${botId ?? ""}` : `user:${author?.id ?? ""}`;
+    if (previous?.sender === sender && !separatorIds.has(id) && id !== unreadDividerId) {
+      above.add(id);
+      below.add(previous.id);
+    }
+    previous = { id, sender };
+  }
+  return { above, below };
+}
+
+/**
  * A message that leaves the chat unread for this viewer until they read it: a bot's, or one
  * someone else in the space wrote. Their own never does. Takes a stored message or a live
  * event's payload.

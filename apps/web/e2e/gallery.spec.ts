@@ -44,6 +44,44 @@ test("gallery shows routine changes as small rows", async ({ page }, testInfo) =
   await captureScreenshot(page, testInfo, "routine-change-rows");
 });
 
+test("gallery tightens the corners where bubbles from one sender meet, in both directions", async ({
+  page,
+}, testInfo) => {
+  for (const dir of ["ltr", "rtl"]) {
+    await page.goto("/e2e/fixtures/gallery.html?scenario=bubble-groups&theme=light");
+    await expect(page.getByTestId("message-user-bubble")).toHaveCount(4);
+    await page.evaluate((dir) => document.documentElement.setAttribute("dir", dir), dir);
+    await expect(page.locator("html")).toHaveCSS("direction", dir);
+    // Corners as top-left, top-right, bottom-right, bottom-left; a bubble is joined where it is 6px.
+    const joined = (testId: string) =>
+      page.getByTestId(testId).evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const s = getComputedStyle(node);
+          return [
+            s.borderTopLeftRadius,
+            s.borderTopRightRadius,
+            s.borderBottomRightRadius,
+            s.borderBottomLeftRadius,
+          ].map((radius) => radius === "6px");
+        }),
+      );
+    // Your bubbles sit on the right in left-to-right text and on the left in right-to-left text.
+    const [top, bottom] = dir === "ltr" ? [1, 2] : [0, 3];
+    const mine = (corners: number[]) => [0, 1, 2, 3].map((corner) => corners.includes(corner));
+    await expect
+      .poll(() => joined("message-user-bubble"))
+      .toEqual([mine([bottom]), mine([top, bottom]), mine([top]), mine([])]);
+    // A bot's bubbles sit on the opposite side.
+    const [botTop, botBottom] = dir === "ltr" ? [0, 3] : [1, 2];
+    expect(await joined("message-bot-bubble")).toEqual([
+      mine([botBottom]),
+      mine([botTop, botBottom]),
+      mine([botTop]),
+    ]);
+  }
+  await captureScreenshot(page, testInfo, "bubble-groups");
+});
+
 test("gallery renders every chat scenario in both themes", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

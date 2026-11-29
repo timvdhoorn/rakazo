@@ -47,6 +47,7 @@ import { useOpenPage } from "../../../lib/pages/pages";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import type { ImportSetupTarget } from "../bots/import-setup-card";
 import { ImportSetupCard } from "../bots/import-setup-card";
+import { bubbleShape } from "./bubble-shape";
 import { ReplyLine } from "./chat-context";
 import { FALLBACK_BOT_COLOR, previewMessageText } from "./chat-shared";
 import type { GalleryImage } from "./image-gallery";
@@ -76,6 +77,8 @@ export const MessageView = memo(function MessageView({
   onOpenPeerMessages,
   peerExchange,
   hideSenderLabel,
+  joinAbove,
+  joinBelow,
   speakerName,
   memberName,
   peerBot,
@@ -124,6 +127,9 @@ export const MessageView = memo(function MessageView({
   /** The adjacent receipts represented by this peer line. */
   peerExchange?: PeerExchange;
   hideSenderLabel?: boolean;
+  /** The bubble above / below is from the same sender, so the facing corners tighten. */
+  joinAbove?: boolean;
+  joinBelow?: boolean;
   speakerName?: string;
   memberName?: (botId: string | undefined) => string | undefined;
   peerBot: (
@@ -260,6 +266,11 @@ export const MessageView = memo(function MessageView({
     textAnchorIndex === -1
       ? message.blocks.findIndex((block) => block.kind === "ask")
       : textAnchorIndex;
+  const bubbleIndexes = blocks.flatMap((block, i) =>
+    block.kind === "text" || block.kind === "progress" ? [i] : [],
+  );
+  const firstBubbleIndex = bubbleIndexes[0];
+  const lastBubbleIndex = bubbleIndexes.at(-1);
   const peerReceipt = isPeerReceiptBlocks(message.blocks);
   const hoverActions = peerReceipt ? null : (
     <MessageHoverActions
@@ -297,7 +308,10 @@ export const MessageView = memo(function MessageView({
           <div className="flex w-fit max-w-full justify-start [@media(hover:none)]:w-full">
             <div
               data-testid="message-bot-bubble"
-              className="max-w-full space-y-2.5 rounded-2xl bg-muted px-4 py-2.5 text-body-lg text-foreground"
+              className={cn(
+                "max-w-full space-y-2.5 rounded-2xl bg-muted px-4 py-2.5 text-body-lg text-foreground",
+                bubbleShape("bot", { above: joinAbove, below: joinBelow }),
+              )}
               dir="auto"
             >
               {visibleNarrationBlocks.map((block, i) => {
@@ -447,7 +461,13 @@ export const MessageView = memo(function MessageView({
               >
                 <div
                   data-testid="message-bot-bubble"
-                  className="max-w-full rounded-2xl bg-muted px-4 py-2.5 text-body-lg text-foreground"
+                  className={cn(
+                    "max-w-full rounded-2xl bg-muted px-4 py-2.5 text-body-lg text-foreground",
+                    bubbleShape("bot", {
+                      above: joinAbove && i === firstBubbleIndex,
+                      below: joinBelow && i === lastBubbleIndex,
+                    }),
+                  )}
                   dir="auto"
                 >
                   <ChatMarkdown streaming renderMention={renderMention} onOpenPage={openPage}>
@@ -636,6 +656,10 @@ export const MessageView = memo(function MessageView({
                   data-quote-message-id={quoteMessageId}
                   className={cn(
                     "max-w-full whitespace-pre-wrap wrap-anywhere rounded-2xl px-4 py-2.5 text-body-lg",
+                    bubbleShape("user", {
+                      above: joinAbove && i === firstBubbleIndex,
+                      below: joinBelow && i === lastBubbleIndex,
+                    }),
                     author
                       ? "bg-muted text-foreground/90"
                       : "bg-chat-user text-chat-user-foreground",
@@ -656,7 +680,13 @@ export const MessageView = memo(function MessageView({
               >
                 <div
                   data-testid="message-bot-bubble"
-                  className="max-w-full rounded-2xl bg-muted px-4 py-2.5 text-body-lg text-foreground"
+                  className={cn(
+                    "max-w-full rounded-2xl bg-muted px-4 py-2.5 text-body-lg text-foreground",
+                    bubbleShape("bot", {
+                      above: joinAbove && i === firstBubbleIndex,
+                      below: joinBelow && i === lastBubbleIndex,
+                    }),
+                  )}
                   dir="auto"
                 >
                   <div data-quote-message-id={quoteMessageId}>
