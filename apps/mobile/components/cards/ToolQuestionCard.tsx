@@ -174,6 +174,7 @@ export function ToolQuestionCard({
           <View style={styles.actions}>
             <NativeActionButton
               label={t`Accept`}
+              fill={false}
               busy={answer.pending && answer.input?.action === "accept"}
               disabled={answer.pending}
               onPress={() => answer.run({ action: "accept", values })}

@@ -132,6 +132,7 @@ export function OutgoingDraftCard({
             />
             <NativeActionButton
               label={t`Send`}
+              fill={false}
               busy={answer.pending && answer.input?.answer !== "deny"}
               disabled={answer.pending || !OutgoingDraftValues.safeParse(values).success}
               onPress={() => answer.run({ runId, answer: outgoingDraftAnswer(values) })}

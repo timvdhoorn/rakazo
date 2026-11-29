@@ -36,12 +36,14 @@ vi.mock("../native/native-action-button", () => ({
     label,
     onPress,
     disabled,
+    fill,
   }: {
     label: string;
     onPress: () => void;
     disabled?: boolean;
+    fill?: boolean;
   }) => (
-    <button type="button" onClick={onPress} disabled={disabled}>
+    <button type="button" onClick={onPress} disabled={disabled} data-fill={fill}>
       {label}
     </button>
   ),
@@ -95,4 +97,11 @@ it("announces a failed answer as an alert", async () => {
   );
   expect(failure?.dataset.role).toBe("alert");
   expect(button("Accept")!.disabled).toBe(false);
+});
+
+it("keeps both answer buttons at their own width in the wrapping row", async () => {
+  // A filling primary button would stretch to the row's height and get no width.
+  await render();
+  expect(button("Accept")!.dataset.fill).toBe("false");
+  expect(button("Decline")!.dataset.fill).toBeUndefined();
 });
