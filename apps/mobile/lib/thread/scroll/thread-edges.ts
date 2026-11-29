@@ -1,10 +1,11 @@
 import { Platform } from "react-native";
 import { THREAD_COLUMN_GUTTER } from "../../messages/message-presentation";
 
-// Inversion can spread a side edge's tint across the entire message list.
+// Text softly blurs where it scrolls under the floating header and the composer. Inversion can
+// spread a side edge's tint across the entire message list, so those stay hidden.
 export const threadScrollEdgeEffects = {
-  top: "hidden",
-  bottom: "hidden",
+  top: "soft",
+  bottom: "soft",
   left: "hidden",
   right: "hidden",
 } as const;

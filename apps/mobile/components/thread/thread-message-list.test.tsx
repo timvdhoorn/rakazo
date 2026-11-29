@@ -40,6 +40,7 @@ vi.mock("@rakazo/core", () => ({
   threadWindowMessages: (messages: unknown[]) => messages,
 }));
 
+vi.mock("./thread-scroll-edge-strip", () => ({ ThreadScrollEdgeStrip: () => null }));
 vi.mock("./thread-scroll-surface", () => ({
   ThreadScrollSurface: ({ children }: { children: ReactNode }) => children,
 }));

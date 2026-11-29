@@ -10,6 +10,7 @@ import type { ThreadColumnPadding } from "../../lib/thread/scroll/thread-edges";
 import type { ThreadListScroll } from "../../lib/thread/scroll/thread-list-scroll";
 import type { useThreadPaging } from "../../lib/thread/thread-paging";
 import { JumpToLatestButton } from "./thread-list-controls";
+import { ThreadScrollEdgeStrip } from "./thread-scroll-edge-strip";
 import { ThreadScrollSurface } from "./thread-scroll-surface";
 
 const styles = StyleSheet.create({
@@ -155,6 +156,15 @@ export function ThreadMessageList({
           />
         </ThreadScrollSurface>
       )}
+      <ThreadScrollEdgeStrip
+        // Remounts with the list it attaches to.
+        key={
+          showPinnedPage
+            ? `pinned:${jumpTarget ?? pinnedTarget?.messageId ?? threadKey}`
+            : `live:${threadKey}`
+        }
+        height={headerClearance.padding}
+      />
       {showPinnedPage || state.detached ? (
         <JumpToLatestButton
           bottomInset={bottomInset}

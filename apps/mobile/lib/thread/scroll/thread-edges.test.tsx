@@ -20,12 +20,12 @@ afterEach(() => {
 });
 
 describe("thread scroll edges", () => {
-  it("hides all four edges while keeping the iOS 26 header transparent", () => {
+  it("softens the top and bottom edges, hides the sides and keeps the iOS 26 header transparent", () => {
     expect(threadEdgeOptions()).toEqual({
       headerTransparent: true,
       headerStyle: { backgroundColor: "transparent" },
       headerShadowVisible: false,
-      scrollEdgeEffects: { top: "hidden", bottom: "hidden", left: "hidden", right: "hidden" },
+      scrollEdgeEffects: { top: "soft", bottom: "soft", left: "hidden", right: "hidden" },
     });
     const child = createElement("scroll-view");
     const surface = ThreadScrollSurface({ children: child });
