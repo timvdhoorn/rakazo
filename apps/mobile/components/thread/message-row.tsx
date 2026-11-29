@@ -429,7 +429,7 @@ export const MessageRow = memo(function MessageRow({
       onLayout={onLayout}
       style={{
         backgroundColor: highlighted || selected ? tokens.muted : undefined,
-        marginTop: headerAdjacent ? 0 : 12,
+        marginTop: headerAdjacent ? 0 : hideSenderLabel ? 4 : 12,
         width: "100%",
       }}
     >

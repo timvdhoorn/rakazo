@@ -271,3 +271,26 @@ it("labels each consecutive sender once and starts over after a time separator",
     ["first", "follow-up", "other-bot", "back", "later", "member", "member-follow-up"].map(header),
   ).toEqual(["G1", null, "G2", "G1", "G1", "A member", null]);
 });
+
+it("pulls a same-sender follow-up closer than the gap between different senders", () => {
+  const text = [{ kind: "text", text: "A message" }] as const;
+  renderTranscript(
+    [
+      message("first", G1, [...text]),
+      message("follow-up", G1, [...text]),
+      message("other-bot", G2, [...text]),
+    ],
+    {
+      members: [
+        { botId: G1, name: "G1" },
+        { botId: G2, name: "G2" },
+      ],
+      bots: [],
+      archivedBots: [],
+    },
+  );
+
+  const tight = (id: string) =>
+    container.querySelector(`[data-message-id="${id}"]`)?.classList.contains("-mt-1");
+  expect(["first", "follow-up", "other-bot"].map(tight)).toEqual([false, true, false]);
+});

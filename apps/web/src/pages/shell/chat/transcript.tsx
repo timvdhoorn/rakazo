@@ -737,7 +737,11 @@ export const Transcript = memo(function Transcript({
                 ) : null}
                 <div
                   data-message-id={message.id}
-                  className={peerReceipt ? "relative" : "group/message relative hover:z-[1]"}
+                  className={
+                    peerReceipt
+                      ? "relative"
+                      : `group/message relative hover:z-[1] ${continuedSenderIds.has(message.id) ? "-mt-1" : ""}`
+                  }
                 >
                   <div
                     className={
