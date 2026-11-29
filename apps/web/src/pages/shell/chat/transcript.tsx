@@ -41,6 +41,7 @@ import {
 } from "react";
 import { ActiveBotGlyph } from "../../../components/ai/CollaborationMarker";
 import { VoiceChatCard } from "../../../components/call/VoiceChatCard";
+import { useEnteringRows } from "../../../lib/chat/entering-rows";
 import {
   isDetachedRange,
   lastSelectedText,
@@ -311,6 +312,10 @@ export const Transcript = memo(function Transcript({
       item.kind === "voiceChat" || messageHasVisibleBlocks(item.message.blocks, showToolActivity),
   );
   const shownItems = showTail ? items.slice(-FIRST_FRAME_ROWS) : items;
+  const enteringRows = useEnteringRows(
+    shownItems.flatMap((item) => (item.kind === "message" ? [item.message.id] : [])),
+    atEnd,
+  );
   const continuedSenderIds = continuedSenderMessageIds(shownItems, separatorIds, unreadDividerId);
   const workingLabel =
     liveActivityLine(messages) ?? (workingRoutine ? t`Running ${workingRoutine}…` : t`Thinking…`);
@@ -737,7 +742,10 @@ export const Transcript = memo(function Transcript({
                 ) : null}
                 <div
                   data-message-id={message.id}
-                  className={peerReceipt ? "relative" : "group/message relative hover:z-[1]"}
+                  className={cn(
+                    peerReceipt ? "relative" : "group/message relative hover:z-[1]",
+                    enteringRows.has(message.id) && "rk-message-enter",
+                  )}
                 >
                   <div
                     className={
