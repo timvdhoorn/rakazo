@@ -109,6 +109,17 @@ type ThreadComposerProps = {
   model?: ComposerModel;
 };
 
+/** The call button's glyph: five round bars, which no SF Symbol weight draws. */
+function VoiceBars({ color }: { color: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+      {[7, 16, 10, 16, 7].map((height, index) => (
+        <View key={index} style={{ width: 2, height, borderRadius: 1, backgroundColor: color }} />
+      ))}
+    </View>
+  );
+}
+
 export function ThreadComposer({
   ref,
   draftScope,
@@ -458,9 +469,9 @@ export function ThreadComposer({
   const pillHitSlop = (44 - composerPillStyle.width) / 2;
 
   // One line of text with its padding, as measured while the box is empty. The pills and attach
-  // button centre on it: the bar can grow past 44 (font scale, Android text metrics), and a fixed
+  // button centre on it: the bar can grow past 48 (font scale, Android text metrics), and a fixed
   // bottom margin would leave them high.
-  const lineHeight = Math.max(44, emptyRowHeight ?? 22 + 22 * textScale);
+  const lineHeight = Math.max(48, emptyRowHeight ?? 22 + 22 * textScale);
   // While dictating, the recording controls take a row under the text.
   const stacked = recording || (Boolean(model) && wrapped);
   // Lines the controls up with a single line of text; under the text they center on each other.
@@ -643,14 +654,15 @@ export function ThreadComposer({
         shape="roundedRectangle"
         style={{
           marginTop: 8,
-          minHeight: 44,
-          borderRadius: 22,
+          marginHorizontal: 9,
+          minHeight: 48,
+          borderRadius: 24,
           flexDirection: "row",
           alignItems: "flex-end",
           gap: 8,
           // Inset the round buttons as far from the edge as from the top and bottom.
-          paddingStart: 6,
-          paddingEnd: 6,
+          paddingStart: 8,
+          paddingEnd: 8,
         }}
         fallbackStyle={styles.composerFill}
       >
@@ -672,7 +684,9 @@ export function ThreadComposer({
             style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
           >
             <PressScale>
-              <NativeSymbol ios="plus" android="add" size={20} color={tokens.foreground} />
+              <View style={[composerPillStyle, { backgroundColor: tokens.secondary }]}>
+                <NativeSymbol ios="plus" android="add" size={19} color={tokens.foreground} />
+              </View>
             </PressScale>
           </View>
         </MenuView>
@@ -682,7 +696,7 @@ export function ThreadComposer({
             flexDirection: stacked ? "column" : "row",
             alignItems: stacked ? "stretch" : "flex-end",
             // Keeps text clear of the call/send button even when it runs to the trailing edge (RTL).
-            columnGap: 12,
+            columnGap: 8,
             rowGap: 8,
           }}
         >
@@ -764,7 +778,7 @@ export function ThreadComposer({
                 minWidth: 96,
                 // Keep the inset outside the scrolling native input: iOS can scroll its
                 // padding out of view, leaving a partially visible line at the edge.
-                paddingVertical: 11,
+                paddingVertical: 13,
               }}
             >
               {!draft && !selectedSkill ? (
@@ -776,7 +790,7 @@ export function ThreadComposer({
                   pointerEvents="none"
                   style={{
                     position: "absolute",
-                    top: 11,
+                    top: 13,
                     start: 0,
                     end: 0,
                     fontSize: 17,
@@ -920,12 +934,12 @@ export function ThreadComposer({
                   onPress={toggleDictation}
                   style={{ marginBottom: pillInset }}
                 >
-                  <View style={composerPillStyle}>
+                  <View style={[composerPillStyle, { backgroundColor: tokens.secondary }]}>
                     <NativeSymbol
                       ios="mic"
                       android="mic-outline"
-                      size={18}
-                      color={tokens.foreground}
+                      size={21}
+                      color={tokens.mutedForeground}
                     />
                   </View>
                 </Pressable>
@@ -943,12 +957,7 @@ export function ThreadComposer({
                     style={composerPillStyle}
                     fallbackStyle={{ backgroundColor: tokens.primary }}
                   >
-                    <NativeSymbol
-                      ios="waveform"
-                      android="pulse-outline"
-                      size={15}
-                      color={tokens.primaryForeground}
-                    />
+                    <VoiceBars color={tokens.primaryForeground} />
                   </GlassSurface>
                 </Pressable>
               ) : (
