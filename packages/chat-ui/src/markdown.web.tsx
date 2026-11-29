@@ -32,6 +32,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   CopyTextFallback,
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
   useCopyText,
 } from "@rakazo/ui-web";
 import { CheckIcon, CopyIcon, GlobeIcon, ImageIcon } from "./icons";
@@ -539,7 +542,33 @@ function LinkFavicon({ href }: { href: string }) {
   );
 }
 
-/** A link to a website, drawn with its site icon before the label. */
+/** Where a link goes, split so the site reads first and the path can run on. */
+function linkDestination(href: string): { host: string; path: string } {
+  try {
+    const url = new URL(href);
+    const path = `${url.pathname === "/" ? "" : url.pathname}${url.search}`;
+    return { host: url.host || href, path };
+  } catch {
+    return { host: href, path: "" };
+  }
+}
+
+function LinkPreview({ href }: { href: string }) {
+  const { host, path } = linkDestination(href);
+  return (
+    <HoverCardContent className="flex w-[300px] max-h-[380px] items-start gap-2.5 overflow-hidden">
+      <LinkFavicon href={href} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{host}</span>
+        {path ? (
+          <span className="block break-all text-body-sm text-muted-foreground">{path}</span>
+        ) : null}
+      </span>
+    </HoverCardContent>
+  );
+}
+
+/** A link to a website, drawn with its site icon before the label and its destination on hover. */
 function WebsiteLink({
   href,
   children,
@@ -547,15 +576,24 @@ function WebsiteLink({
   ...props
 }: React.ComponentPropsWithoutRef<"a"> & { href: string; children: ReactNode }) {
   return (
-    <ConfirmableAnchor
-      {...props}
-      href={href}
-      className={className ? `rk-chat-link ${className}` : "rk-chat-link"}
-    >
-      <LinkFavicon href={href} />
-      {/* bdi: direction characters in a label cannot reorder the text around the link. */}
-      <bdi className="rk-chat-link-label">{children}</bdi>
-    </ConfirmableAnchor>
+    <HoverCard>
+      <HoverCardTrigger
+        delay={350}
+        closeDelay={200}
+        render={
+          <ConfirmableAnchor
+            {...props}
+            href={href}
+            className={className ? `rk-chat-link ${className}` : "rk-chat-link"}
+          />
+        }
+      >
+        <LinkFavicon href={href} />
+        {/* bdi: direction characters in a label cannot reorder the text around the link. */}
+        <bdi className="rk-chat-link-label">{children}</bdi>
+      </HoverCardTrigger>
+      <LinkPreview href={href} />
+    </HoverCard>
   );
 }
 

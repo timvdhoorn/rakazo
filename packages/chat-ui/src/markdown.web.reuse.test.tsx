@@ -24,11 +24,13 @@ it("draws finished text again without parsing it again", async () => {
   const text = "A **reused** message with a [link](https://example.test).";
 
   await act(async () => root.render(<ChatMarkdown>{text}</ChatMarkdown>));
-  const firstHtml = container.innerHTML;
+  // The link's hover trigger takes a fresh generated id on each mount.
+  const html = () => container.innerHTML.replace(/ id="base-ui-[^"]*"/g, "");
+  const firstHtml = html();
   await act(async () => root.render(null));
   await act(async () => root.render(<ChatMarkdown>{text}</ChatMarkdown>));
   expect(parses.count).toBe(1);
-  expect(container.innerHTML).toBe(firstHtml);
+  expect(html()).toBe(firstHtml);
 
   await act(async () => root.render(<ChatMarkdown streaming>{`${text} More`}</ChatMarkdown>));
   await act(async () => root.render(<ChatMarkdown streaming>{`${text} More text`}</ChatMarkdown>));

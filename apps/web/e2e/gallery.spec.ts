@@ -44,6 +44,27 @@ test("gallery shows routine changes as small rows", async ({ page }, testInfo) =
   await captureScreenshot(page, testInfo, "routine-change-rows");
 });
 
+test("a link shows where it goes after a short hover or keyboard focus, and closes again", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/e2e/fixtures/gallery.html?scenario=conversation&theme=light");
+  const link = page.getByRole("link", { name: "Q3 template" });
+  const card = page.locator('[data-slot="hover-card-content"]');
+  await link.hover();
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("example.test");
+  await expect(card).toContainText("/template");
+  await captureScreenshot(page, testInfo, "link-hover-card");
+  await page.mouse.move(0, 0);
+  await expect(card).toBeHidden();
+  await link.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(card).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+});
+
 test("gallery renders every chat scenario in both themes", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
