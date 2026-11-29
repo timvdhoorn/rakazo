@@ -832,7 +832,7 @@ export const Transcript = memo(function Transcript({
                       {[...messageReactions].map(([emoji, count]) => (
                         <span
                           key={emoji}
-                          className="rounded-full border border-border bg-muted px-2 py-0.5 text-label"
+                          className="rounded-full border border-border bg-chat-agent px-2 py-0.5 text-label"
                         >
                           {emoji}
                           {count > 1 ? ` ${count}` : ""}

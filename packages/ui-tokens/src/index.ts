@@ -30,6 +30,8 @@ export type ColorTokens = {
   chatUser: string;
   /** White in both themes: the user bubble is a solid fill (light grey in dark, near-black in light). */
   chatUserForeground: string;
+  /** Fill of the other side's bubbles (bots, other people), kept apart from `muted` so switches and selections do not follow it. */
+  chatAgent: string;
   muted: string;
   mutedForeground: string;
   /** Tertiary text: placeholders, list markers, quote bars, timestamps. */
@@ -75,10 +77,10 @@ export type ColorTokens = {
 };
 
 export const darkTokens = {
-  background: "#141414",
+  background: "#121212",
   dialog: "#1E1E1E",
   foreground: "#FFFFFF",
-  card: "#202020",
+  card: "#1F1F1F",
   cardForeground: "#FFFFFF",
   popover: "#202020",
   popoverForeground: "#FFFFFF",
@@ -88,8 +90,9 @@ export const darkTokens = {
   primaryForeground: "#000000",
   secondary: "#7676803D",
   secondaryForeground: "#FFFFFF",
-  chatUser: "#5C5C5C",
+  chatUser: "#3C3C3C",
   chatUserForeground: "#FFFFFF",
+  chatAgent: "#212121",
   muted: "#202020",
   mutedForeground: "#EBEBF599",
   faintForeground: "#EBEBF573",
@@ -101,7 +104,7 @@ export const darkTokens = {
   border: "#FCFCFC14",
   input: "#54545899",
   ring: "#3B82F6",
-  sidebar: "#1E1E1E",
+  sidebar: "#0E0E0E",
   sidebarForeground: "#FFFFFF",
   sidebarBorder: "#FCFCFC14",
   sidebarAccent: "#2B2B2E",
@@ -140,8 +143,9 @@ export const lightTokens = {
   primaryForeground: "#FFFFFF",
   secondary: "#7676801F",
   secondaryForeground: "#000000",
-  chatUser: "#0B0B0B",
+  chatUser: "#1C1C1C",
   chatUserForeground: "#FFFFFF",
+  chatAgent: "#EFEFEF",
   muted: "#F2F2F1",
   mutedForeground: "#3C3C43B3",
   faintForeground: "#3C3C4394",
@@ -191,10 +195,10 @@ export type WebColorTokens = ColorTokens & {
  * and selection are the ink at an opacity, so they read the same on every surface.
  */
 export const webDarkOverrides = {
-  background: "#0A0A0A",
+  background: "#121212",
   dialog: "#161616",
   foreground: "#F5F5F5",
-  card: "#232323",
+  card: "#1F1F1F",
   cardForeground: "#F5F5F5",
   popover: "#232323",
   popoverForeground: "#F5F5F5",
@@ -204,8 +208,9 @@ export const webDarkOverrides = {
   primaryForeground: "#121212",
   secondary: "#F5F5F514",
   secondaryForeground: "#F5F5F5",
-  chatUser: "#3E3E3E",
+  chatUser: "#3C3C3C",
   chatUserForeground: "#F5F5F5",
+  chatAgent: "#212121",
   muted: "#232323",
   mutedForeground: "#F5F5F5A8",
   faintForeground: "#F5F5F58A",
@@ -216,7 +221,7 @@ export const webDarkOverrides = {
   border: "#F5F5F51A",
   input: "#F5F5F538",
   ring: "#1884FC",
-  sidebar: "#0A0A0A",
+  sidebar: "#0E0E0E",
   sidebarForeground: "#F5F5F5",
   sidebarBorder: "#F5F5F50F",
   sidebarAccent: "#F5F5F514",
@@ -233,7 +238,7 @@ export const webDarkOverrides = {
 } as const satisfies Partial<WebColorTokens>;
 
 export const webLightOverrides = {
-  background: "#FFFFFF",
+  background: "#FCFCFC",
   foreground: "#1C1C1C",
   card: "#F2F2F2",
   cardForeground: "#1C1C1C",
@@ -245,6 +250,7 @@ export const webLightOverrides = {
   secondary: "#1C1C1C0F",
   secondaryForeground: "#1C1C1C",
   chatUser: "#1C1C1C",
+  chatAgent: "#EFEFEF",
   muted: "#F2F2F2",
   mutedForeground: "#1C1C1CAD",
   faintForeground: "#1C1C1C8F",

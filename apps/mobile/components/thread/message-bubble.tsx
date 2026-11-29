@@ -630,7 +630,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
     const bubbleStyle = {
       maxWidth: "100%",
       borderRadius: 20,
-      backgroundColor: outgoing ? tokens.chatUser : tokens.muted,
+      backgroundColor: outgoing ? tokens.chatUser : tokens.chatAgent,
       paddingHorizontal: 14,
       paddingVertical: 12,
       gap: 8,
@@ -901,7 +901,7 @@ function MessageTextCard({
         flexShrink: 1,
         minWidth: 0,
         maxWidth: "100%",
-        backgroundColor: outgoing ? tokens.chatUser : tokens.muted,
+        backgroundColor: outgoing ? tokens.chatUser : tokens.chatAgent,
         paddingHorizontal: 14,
         paddingVertical: 9,
         borderRadius: 20,
