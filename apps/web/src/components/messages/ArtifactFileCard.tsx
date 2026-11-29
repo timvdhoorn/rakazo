@@ -13,7 +13,7 @@ import {
   DialogTitle,
   Spinner,
 } from "@rakazo/ui-web";
-import { Check, Code2, Copy, Download, FileText, Play, X } from "lucide-react";
+import { Check, Copy, Download, Play, X } from "lucide-react";
 import type { RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useCopyText } from "../../lib/copy-text";
@@ -24,6 +24,7 @@ import {
   fetchArtifactBytes,
 } from "../../lib/pages/artifact-open";
 import { selectFilePreviewContents } from "../../lib/pages/file-preview-selection";
+import { fileTypeDisplay } from "../../lib/pages/file-type";
 import { errorText } from "../../lib/query/user-error";
 import { BuiCard } from "../ai/primitives";
 import { IconTooltip } from "../IconTooltip";
@@ -88,13 +89,13 @@ export function ArtifactFileCard(props: ArtifactFileCardProps) {
         <button
           type="button"
           onClick={() => void startDownload()}
-          className="rounded-2xl bg-card px-4 py-3 text-start text-body text-foreground hover:bg-accent"
+          className="flex min-w-0 max-w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-start text-body text-foreground hover:bg-accent"
         >
-          <div className="font-medium">{props.name}</div>
-          <div className="mt-1 flex gap-2 text-muted-foreground">
-            <span>{props.mimeType}</span>
-            <span>{formatSize(props.size)}</span>
-          </div>
+          <FileTypeTile name={props.name} mimeType={props.mimeType} />
+          <span className="min-w-0">
+            <span className="block truncate font-medium">{props.name}</span>
+            <FileMeta name={props.name} mimeType={props.mimeType} size={props.size} />
+          </span>
         </button>
         {downloadError ? <DownloadError message={downloadError} /> : null}
       </div>
@@ -112,18 +113,10 @@ export function ArtifactFileCard(props: ArtifactFileCardProps) {
             onClick={() => setPreviewOpen(true)}
             className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-start hover:bg-accent"
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-muted text-foreground">
-              {props.mimeType === "text/html" ? (
-                <Code2 size={21} strokeWidth={1.8} />
-              ) : (
-                <FileText size={21} strokeWidth={1.8} />
-              )}
-            </span>
+            <FileTypeTile name={props.name} mimeType={props.mimeType} />
             <span className="min-w-0">
               <span className="block truncate text-body font-medium">{props.name}</span>
-              <span className="mt-0.5 block text-body-sm text-muted-foreground">
-                {formatSize(props.size)}
-              </span>
+              <FileMeta name={props.name} mimeType={props.mimeType} size={props.size} />
             </span>
           </button>
           <IconTooltip label={t`Download ${props.name}`}>
@@ -417,6 +410,25 @@ export function VideoPreview({ bytes, name }: { bytes: Uint8Array; name: string 
       aria-label={name}
       className="h-full w-full object-contain"
     />
+  );
+}
+
+function FileTypeTile({ name, mimeType }: { name: string; mimeType: string }) {
+  const { Icon } = fileTypeDisplay(name, mimeType);
+  return (
+    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-muted text-foreground">
+      <Icon size={21} strokeWidth={1.8} />
+    </span>
+  );
+}
+
+function FileMeta({ name, mimeType, size }: { name: string; mimeType: string; size: number }) {
+  const { label } = fileTypeDisplay(name, mimeType);
+  return (
+    <span className="mt-0.5 flex gap-2 text-body-sm text-muted-foreground">
+      {label ? <span>{label}</span> : null}
+      <span data-testid="file-size">{formatSize(size)}</span>
+    </span>
   );
 }
 

@@ -222,7 +222,7 @@ it("translates every size unit and rolls up instead of 1,024.0 KB or 1,536.0 MB"
       </>,
     ),
   );
-  const sizes = [...container.querySelectorAll("button span:last-child")].map(
+  const sizes = [...container.querySelectorAll('[data-testid="file-size"]')].map(
     (el) => el.textContent,
   );
   expect(sizes).toEqual(["«512 B»", "«1 KB»", "«1 MB»", "«1.5 GB»", "«1.5 TB»"]);
@@ -443,3 +443,31 @@ it.each(["input", "textarea", "contenteditable"])(
     expect(event.defaultPrevented).toBe(false);
   },
 );
+
+it("shows a type icon and the file's short extension beside its size", async () => {
+  await act(async () =>
+    root?.render(
+      <>
+        <ArtifactFileCard
+          target={{ botId: "b" }}
+          artifactId="sheet"
+          name="Q3.xlsx"
+          mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          size={2048}
+        />
+        <ArtifactFileCard
+          target={{ botId: "b" }}
+          artifactId="plain"
+          name="README"
+          mimeType="application/octet-stream"
+          size={10}
+        />
+      </>,
+    ),
+  );
+  const [sheet, plain] = [...container.querySelectorAll("button")];
+  expect(sheet?.textContent).toContain("XLSX");
+  expect(sheet?.textContent).not.toContain("openxmlformats");
+  expect(sheet?.querySelector("svg.lucide-file-spreadsheet")).not.toBeNull();
+  expect(plain?.querySelector("svg.lucide-file")).not.toBeNull();
+});
