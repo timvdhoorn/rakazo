@@ -114,14 +114,14 @@ export function ConversationRow({
               {title}
             </Text>
           </View>
-          <View style={styles.rowMeta}>
-            {time ? <Text style={styles.time}>{time}</Text> : null}
-            {unread ? <View accessibilityElementsHidden style={styles.unreadDot} /> : null}
-          </View>
+          {time ? <Text style={styles.time}>{time}</Text> : null}
         </View>
-        <Text style={[styles.preview, unread && styles.unreadPreview]} numberOfLines={1}>
-          {preview}
-        </Text>
+        <View style={styles.previewRow}>
+          <Text style={[styles.preview, styles.previewText]} numberOfLines={1}>
+            {preview}
+          </Text>
+          {unread ? <View accessibilityElementsHidden style={styles.unreadDot} /> : null}
+        </View>
       </View>
     </DragSafePressable>
   );

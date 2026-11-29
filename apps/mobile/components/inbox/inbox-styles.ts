@@ -171,11 +171,6 @@ export function createInboxStyles() {
       alignItems: "center",
       gap: 6,
     },
-    rowMeta: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 7,
-    },
     name: {
       flexShrink: 0,
       maxWidth: "100%",
@@ -193,14 +188,18 @@ export function createInboxStyles() {
       ...typeScale.secondary,
       writingDirection: "auto",
     },
-    unreadPreview: {
-      color: native.label,
-      fontWeight: "600",
+    previewRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    previewText: {
+      flex: 1,
     },
     unreadDot: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
+      width: 10,
+      height: 10,
+      borderRadius: 5,
       backgroundColor: tokens.unread,
     },
     spaceHeading: {
