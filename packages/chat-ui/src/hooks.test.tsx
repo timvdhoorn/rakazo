@@ -3,7 +3,7 @@ import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useNow, useTimeout } from "./hooks";
+import { useHeldLabel, useNow, useTimeout } from "./hooks";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -98,4 +98,62 @@ it("stops ticking after unmount", () => {
   act(() => vi.advanceTimersByTime(1_000));
   expect(seen).toHaveLength(renders);
   root = createRoot(container);
+});
+
+function Held(props: { label: string | undefined; seen: (label: string | undefined) => void }) {
+  props.seen(useHeldLabel(props.label));
+  return null;
+}
+
+function heldLabels() {
+  const seen = vi.fn<(label: string | undefined) => void>();
+  const render = (label: string | undefined) =>
+    act(() => root.render(<Held label={label} seen={seen} />));
+  const shown = () => seen.mock.lastCall?.[0];
+  return { render, shown };
+}
+
+it("holds a shown label for 800 ms, then ends on no label when it replaced a queued one", () => {
+  const { render, shown } = heldLabels();
+  render(undefined);
+  render("Using A");
+  expect(shown()).toBe("Using A");
+  act(() => vi.advanceTimersByTime(200));
+  render("Using B");
+  act(() => vi.advanceTimersByTime(200));
+  render(undefined);
+  expect(shown()).toBe("Using A");
+  act(() => vi.advanceTimersByTime(399));
+  expect(shown()).toBe("Using A");
+  act(() => vi.advanceTimersByTime(1));
+  expect(shown()).toBeUndefined();
+});
+
+it("keeps the label when the one it was replaced by goes back before the hold ends", () => {
+  const { render, shown } = heldLabels();
+  render("Using A");
+  act(() => vi.advanceTimersByTime(300));
+  render("Using B");
+  render("Using A");
+  act(() => vi.advanceTimersByTime(2_000));
+  expect(shown()).toBe("Using A");
+});
+
+it("shows the newest label once the hold ends when no label sat in between", () => {
+  const { render, shown } = heldLabels();
+  render("Using A");
+  act(() => vi.advanceTimersByTime(300));
+  render(undefined);
+  render("Using B");
+  expect(shown()).toBe("Using A");
+  act(() => vi.advanceTimersByTime(500));
+  expect(shown()).toBe("Using B");
+});
+
+it("replaces a label at once after the hold has passed", () => {
+  const { render, shown } = heldLabels();
+  render("Using A");
+  act(() => vi.advanceTimersByTime(900));
+  render(undefined);
+  expect(shown()).toBeUndefined();
 });
