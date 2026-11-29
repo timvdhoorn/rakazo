@@ -55,6 +55,7 @@ import { ComposerKeyboard } from "./composer-keyboard";
 import { ComposerMentionPicker } from "./composer-mention-picker";
 import { ModelChip, TrailingControls } from "./composer-model-chip";
 import { DictationBar } from "./dictation-bar";
+import { PressScale } from "./press-scale";
 
 type NativeEdit = {
   beforeText: string;
@@ -670,7 +671,9 @@ export function ThreadComposer({
             accessibilityLabel={t`Attach file`}
             style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
           >
-            <NativeSymbol ios="plus" android="add" size={20} color={tokens.foreground} />
+            <PressScale>
+              <NativeSymbol ios="plus" android="add" size={20} color={tokens.foreground} />
+            </PressScale>
           </View>
         </MenuView>
         <View
