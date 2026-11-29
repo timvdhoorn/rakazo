@@ -855,7 +855,9 @@ function Home({ embedded, onSelectSpace, onShareSelect }: InboxPaneProps & { emb
 
   return (
     <View style={styles.screen}>
-      {showToolbar ? <InboxToolbar disabled={!isFocused} /> : null}
+      {showToolbar ? (
+        <InboxToolbar disabled={!isFocused} paneWidth={embedded ? inboxWidth : windowWidth} />
+      ) : null}
       {nativeHeader || onShareSelect ? null : (
         <InboxHeader
           embedded={embedded}
