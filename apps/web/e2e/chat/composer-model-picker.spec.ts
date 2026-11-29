@@ -184,3 +184,25 @@ test("the message box lists each model's newest version first", async ({ page },
   ]);
   await captureScreenshot(page, testInfo, "composer-model-picker-newest-first");
 });
+
+test("a narrow message box keeps the placeholder clear of a model button that shows only its icon", async ({
+  page,
+}, testInfo) => {
+  await signup(page, `composer-narrow-${Date.now()}@rakazo.test`, "password12", "Composer Narrow");
+  await completeOnboarding(page);
+  await rpc(page, "preferences/update", { chatPreferences: { composerModelPicker: true } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/app");
+  await page.waitForURL(/\/app\/[^/]+$/);
+
+  const draft = page.getByRole("combobox", { name: /^Message/ });
+  const picker = page.getByTestId("composer-bar").getByRole("button", { name: /^Model/ });
+  await expect(picker).toBeVisible();
+  const draftBox = await draft.boundingBox();
+  const pickerBox = await picker.boundingBox();
+  expect(draftBox!.x + draftBox!.width).toBeLessThanOrEqual(pickerBox!.x);
+  // The name leaves the button but stays its accessible name.
+  await expect(picker).toHaveAccessibleName(/^Model: .+/);
+  expect(pickerBox!.width).toBeLessThan(64);
+  await captureScreenshot(page, testInfo, "composer-narrow-model-icon");
+});
