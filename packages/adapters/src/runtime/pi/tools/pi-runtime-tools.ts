@@ -11,7 +11,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { DEFAULT_CONTEXT_STRATEGY } from "@rakazo/adapter-kit";
 import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
-import { batchActions, humanizeToolName, redactSecrets } from "@rakazo/core";
+import { batchActions, humanizeToolName, REDACTED_MARKER, redactSecrets } from "@rakazo/core";
 import { MAX_APPROVAL_DETAIL_LENGTH, readableToolName } from "../../../approvals/approval-ask.js";
 import {
   isInternalTermination,
@@ -202,10 +202,11 @@ export function describeToolActivity(
   toolName: string,
   args: unknown,
   findTool?: (name: string) => ConnectorTool | undefined,
+  secrets: readonly string[] = [],
 ): string {
   const record = args && typeof args === "object" ? (args as Record<string, unknown>) : {};
   if (toolName === USE_TOOL)
-    return describeToolActivity(String(record.name), record.arguments, findTool);
+    return describeToolActivity(String(record.name), record.arguments, findTool, secrets);
   const tool = findTool?.(toolName);
   const actions = batchStepActions(tool, args);
   if (actions.length > 0) return `Using ${actions.join(", ")}`;
@@ -266,10 +267,14 @@ export function describeToolActivity(
     return `Deleting skill: ${detail(record.name ?? record.skillId)}`;
   // The slug in `mcp__<slug>__<tool>` can be an internal id, so a connector's tool is named by the
   // connector's own name and the tool name as the connector lists it, never by splitting the slug.
-  const connectorName = tool?.serverName && tool.route?.toolName ? detail(tool.serverName) : "";
-  if (connectorName && tool?.route?.toolName) {
-    const action = readableToolName(tool.route.toolName).toLowerCase();
-    if (/[\p{L}\p{N}]/u.test(action)) return `Using ${connectorName}: ${detail(action)}`;
+  if (tool?.serverName && tool.route?.toolName) {
+    // Redact before putting the tool in words: a secret split into words would no longer match.
+    const action = sanitizeSensitiveText(redactSecrets(tool.route.toolName, secrets))
+      .split(REDACTED_MARKER)
+      .map((part) => readableToolName(part).toLowerCase())
+      .join(` ${REDACTED_MARKER} `);
+    if (/[\p{L}\p{N}]/u.test(action))
+      return `Using ${detail(redactSecrets(tool.serverName, secrets))}: ${detail(action)}`;
   }
   const mcp = toolName.match(/^mcp__(.+?)__(.+)$/);
   if (mcp) return `Using ${mcp[1]}: ${mcp[2]}`;

@@ -916,8 +916,11 @@ export class PiAgentRuntime implements AgentRuntime {
             // "Operation aborted"; skip activity and counting for calls that will not execute.
             if (turnSignal?.aborted || host.toolCallBudget.exceeded) return;
             toolCalls += 1;
-            const step = describeToolActivity(event.toolName, event.args, (name) =>
-              toolsByAgentName.get(name),
+            const step = describeToolActivity(
+              event.toolName,
+              event.args,
+              (name) => toolsByAgentName.get(name),
+              request.secrets,
             );
             runningToolSteps.delete(event.toolCallId);
             runningToolSteps.set(event.toolCallId, step);

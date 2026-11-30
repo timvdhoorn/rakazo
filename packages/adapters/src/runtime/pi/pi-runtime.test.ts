@@ -125,6 +125,38 @@ describe("describeToolActivity", () => {
     );
   });
 
+  it("redacts a secret in a connector's or its tool's name before putting it in words", () => {
+    const tool = (name: string, toolName: string, serverName = "Acme"): ConnectorTool => ({
+      name,
+      description: "",
+      inputSchema: {},
+      serverName,
+      route: { connectorId: "mcp", resourceId: "server-1", toolName },
+    });
+    const tools = new Map(
+      [
+        tool("mcp__integration-1a2b3c4d__sendTopSecretNote", "sendTopSecretNote"),
+        tool("mcp__integration-1a2b3c4d__send_TopSecret_note", "send_TopSecret_note"),
+        tool("mcp__integration-1a2b3c4d__lookup", "lookup api_key=abc123def"),
+        tool("mcp__integration-5e6f7a8b__search", "search", "TopSecret desk"),
+      ].map((entry) => [entry.name, entry]),
+    );
+    const find = (name: string) => tools.get(name);
+    const secrets = ["TopSecret"];
+    expect(
+      describeToolActivity("mcp__integration-1a2b3c4d__sendTopSecretNote", {}, find, secrets),
+    ).toBe("Using Acme: send [redacted] note");
+    expect(
+      describeToolActivity("mcp__integration-1a2b3c4d__send_TopSecret_note", {}, find, secrets),
+    ).toBe("Using Acme: send [redacted] note");
+    expect(describeToolActivity("mcp__integration-1a2b3c4d__lookup", {}, find, secrets)).toBe(
+      "Using Acme: lookup api key= [redacted]",
+    );
+    expect(describeToolActivity("mcp__integration-5e6f7a8b__search", {}, find, secrets)).toBe(
+      "Using [redacted] desk: search",
+    );
+  });
+
   it("truncates long details and collapses whitespace", () => {
     const long = `x${"y".repeat(200)}`;
     const line = describeToolActivity("shell", { command: `a\n\t${long}` });
