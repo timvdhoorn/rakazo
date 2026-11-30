@@ -448,9 +448,34 @@ test.describe("touch message actions", () => {
       });
     await press();
     await expect(page.getByRole("menuitem", { name: "Reply", exact: true })).toBeVisible();
+    await expect(page.getByRole("menu").locator("time")).toHaveCount(0);
+    // The finger lifting after the press must not count as a tap that closes the menu again.
+    expect(
+      await botBubble.evaluate((element) => {
+        const lift = new Event("touchend", { bubbles: true, cancelable: true });
+        element.dispatchEvent(lift);
+        return lift.defaultPrevented;
+      }),
+    ).toBe(true);
     await captureScreenshot(page, testInfo, "message-actions-touch-menu");
     await page.getByRole("menuitem", { name: "🎉", exact: true }).click();
     await expect(row.getByTestId("message-reactions")).toHaveText("🎉");
+    // A press on a link keeps the browser's own behaviour: no menu.
+    await botBubble.evaluate((element) => {
+      const link = document.createElement("a");
+      link.id = "press-link";
+      link.href = "https://example.com";
+      link.textContent = "link";
+      element.append(link);
+    });
+    await botBubble.locator("#press-link").dispatchEvent("pointerdown", {
+      pointerType: "touch",
+      isPrimary: true,
+      bubbles: true,
+    });
+    await page.waitForTimeout(700);
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await botBubble.locator("#press-link").evaluate((element) => element.remove());
     await press();
     await page.getByRole("menuitem", { name: "Reply", exact: true }).click();
     await expect(page.getByRole("button", { name: "Cancel reply" })).toBeVisible();

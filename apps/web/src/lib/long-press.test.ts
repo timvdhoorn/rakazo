@@ -99,3 +99,26 @@ it("takes the browser's context menu request as the long press", () => {
   pointer("pointerup", text);
   expect(pointer("contextmenu", text).defaultPrevented).toBe(false);
 });
+
+it("opens at the pointer on a right click with a mouse where hover does not work", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  pointer("pointerdown", text, { pointerType: "mouse" });
+  const request = pointer("contextmenu", text, { clientX: 8, clientY: 9 });
+  expect(request.defaultPrevented).toBe(true);
+  expect(onLongPress).toHaveBeenCalledExactlyOnceWith({ x: 8, y: 9 });
+
+  onLongPress.mockClear();
+  pointer("pointerup", text, { pointerType: "mouse" });
+  pointer("pointerdown", link, { pointerType: "mouse" });
+  expect(pointer("contextmenu", link).defaultPrevented).toBe(false);
+  expect(onLongPress).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+});
+
+it("keeps the browser's menu on a right click where hover works", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  pointer("pointerdown", text, { pointerType: "mouse" });
+  expect(pointer("contextmenu", text).defaultPrevented).toBe(false);
+  expect(onLongPress).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+});

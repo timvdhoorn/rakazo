@@ -9,6 +9,7 @@ export type PressPoint = { x: number; y: number };
 /**
  * Calls `onLongPress` when a finger rests on `element`'s content. Presses on links and
  * controls, and presses while text in the element is selected, are left to the browser.
+ * On a device whose primary input is touch, a right click with a mouse opens it too.
  * Returns the function that stops listening.
  */
 export function onTouchLongPress(
@@ -17,6 +18,7 @@ export function onTouchLongPress(
 ): () => void {
   let point: PressPoint | null = null;
   let timer: number | undefined;
+  let pointerType = "";
 
   function fire() {
     if (timer === undefined || !point) return;
@@ -39,16 +41,22 @@ export function onTouchLongPress(
   function down(event: PointerEvent) {
     end();
     element.removeEventListener("touchend", cancelTap);
-    if (event.pointerType !== "touch" || !event.isPrimary) return;
-    const target = event.target;
-    if (!(target instanceof Element) || target === element || target.closest(INTERACTIVE)) return;
-    const selection = document.getSelection();
-    if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(element))
-      return;
+    pointerType = event.pointerType;
+    if (event.pointerType !== "touch" || !event.isPrimary || !pressable(event.target)) return;
     point = { x: event.clientX, y: event.clientY };
     // The same press would otherwise also start a text selection.
     element.classList.add("select-none");
     timer = window.setTimeout(fire, LONG_PRESS_MS);
+  }
+  function pressable(target: EventTarget | null) {
+    if (!(target instanceof Element) || target === element || target.closest(INTERACTIVE))
+      return false;
+    const selection = document.getSelection();
+    return !(
+      selection &&
+      !selection.isCollapsed &&
+      selection.getRangeAt(0).intersectsNode(element)
+    );
   }
   function move(event: PointerEvent) {
     if (!point || timer === undefined) return;
@@ -56,9 +64,21 @@ export function onTouchLongPress(
   }
   // Android reports a long press as a context menu request, with its own timing.
   function contextMenu(event: MouseEvent) {
-    if (!point) return;
+    if (point) {
+      event.preventDefault();
+      fire();
+      return;
+    }
+    // Where hover works the rail is there and the browser's menu stays; on a touch-first
+    // device a mouse has no rail to reach the actions with.
+    if (
+      pointerType !== "mouse" ||
+      window.matchMedia?.("(hover: hover) and (pointer: fine)").matches ||
+      !pressable(event.target)
+    )
+      return;
     event.preventDefault();
-    fire();
+    onLongPress({ x: event.clientX, y: event.clientY });
   }
 
   element.addEventListener("pointerdown", down);

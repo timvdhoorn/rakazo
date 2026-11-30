@@ -7,6 +7,7 @@ import {
   CopyTextFallback,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -71,15 +72,19 @@ export function MessageHoverActions({
   useEffect(() => {
     const anchor = rail.current?.parentElement;
     if (!actionable || !anchor) return;
-    // Keeps the iOS link and image callout from opening together with the menu.
-    anchor.classList.add("[-webkit-touch-callout:none]");
+    // Keeps the iOS link and image callout from opening together with the menu; links are left
+    // out of the long press, so they keep their own preview.
+    anchor.classList.add("[-webkit-touch-callout:none]", "[&_a]:[-webkit-touch-callout:default]");
     const stop = onTouchLongPress(anchor, (point) => {
       setPressPoint(point);
       setMoreOpen(true);
     });
     return () => {
       stop();
-      anchor.classList.remove("[-webkit-touch-callout:none]");
+      anchor.classList.remove(
+        "[-webkit-touch-callout:none]",
+        "[&_a]:[-webkit-touch-callout:default]",
+      );
     };
   }, [actionable]);
 
@@ -213,9 +218,7 @@ export function MessageHoverActions({
             >
               {pressPoint && canReact ? (
                 <>
-                  {/* biome-ignore lint/a11y/useSemanticElements: a fieldset brings form styling the row does not want */}
-                  <div
-                    role="group"
+                  <DropdownMenuGroup
                     aria-label={t`Reactions`}
                     className="flex"
                     onKeyDown={(event) => {
@@ -239,7 +242,7 @@ export function MessageHoverActions({
                         {emoji}
                       </DropdownMenuItem>
                     ))}
-                  </div>
+                  </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                 </>
               ) : null}
