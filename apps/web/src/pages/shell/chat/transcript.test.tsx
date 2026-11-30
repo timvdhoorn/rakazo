@@ -659,3 +659,33 @@ it("announces the first reply in a thread that opened empty", () => {
   render(baseProps([{ ...textMessage("m1", "bot", "Hello there"), botId: "bot" }]));
   expect(liveRegion()).toBe("Atlas: Hello there");
 });
+
+it("toggles your own reaction from its chip with one click", () => {
+  const parent = textMessage("m1", "bot", "Dinner at seven");
+  const reaction = (id: string, authorId: string): ThreadMessage => ({
+    ...textMessage(id, "user", "👍"),
+    replyToMessageId: parent.id,
+    author: { id: authorId, name: `Name ${authorId}` },
+  });
+  const props = {
+    ...baseProps([parent, reaction("r1", "me"), reaction("r2", "other")]),
+    meId: "me",
+  };
+  render(props);
+  const chip = container.querySelector<HTMLButtonElement>(
+    '[data-testid="message-reactions"] button',
+  );
+  expect(chip?.textContent).toBe("👍 2");
+  expect(chip?.getAttribute("aria-pressed")).toBe("true");
+  act(() => chip?.click());
+  expect(props.onReact).toHaveBeenCalledTimes(1);
+  expect(props.onReact).toHaveBeenCalledWith(expect.objectContaining({ id: parent.id }), "👍");
+
+  render({
+    ...props,
+    transcript: foldPeerReplies([parent, reaction("r1", "me"), reaction("r2", "me")], {
+      includePeerReceipts: true,
+    }),
+  });
+  expect(container.querySelector('[data-testid="message-reactions"]')).toBeNull();
+});

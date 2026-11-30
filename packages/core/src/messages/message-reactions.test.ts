@@ -3,21 +3,22 @@ import { describe, expect, it } from "vitest";
 import { separateAskAnswers } from "../asks/ask-replies.js";
 import { messageReaction, projectMessageReactions } from "./message-reactions.js";
 
-const message = (id: string, text: string, replyToMessageId?: string) => ({
+const message = (id: string, text: string, replyToMessageId?: string, author?: string) => ({
   id,
   role: "user",
   blocks: [{ kind: "text", text }] as MessageBlock[],
   replyToMessageId,
+  ...(author ? { author: { id: author, name: `Name ${author}` } } : {}),
 });
 
 describe("reaction conversation presentation", () => {
-  it("keeps distinct and repeated reactions without replacing earlier messages", () => {
+  it("counts each person once and keeps distinct reactions without replacing earlier messages", () => {
     const parent = message("parent", "Hello");
     const messages = [
       parent,
-      message("one", "❤️", parent.id),
-      message("two", "👍", parent.id),
-      message("three", "❤️", parent.id),
+      message("one", "❤️", parent.id, "ann"),
+      message("two", "👍", parent.id, "ann"),
+      message("three", "❤️", parent.id, "bob"),
     ];
     const result = projectMessageReactions(messages);
     expect(result.visibleMessages).toEqual([parent]);
@@ -26,6 +27,31 @@ describe("reaction conversation presentation", () => {
       ["👍", 1],
     ]);
     expect(messages).toHaveLength(4);
+  });
+  it("treats the same emoji from the same person as a toggle", () => {
+    const parent = message("parent", "Hello");
+    const messages = [
+      parent,
+      message("a1", "👍", parent.id, "ann"),
+      message("b1", "👍", parent.id, "bob"),
+      message("a2", "👍", parent.id, "ann"),
+      message("c1", "❤️", parent.id, "ann"),
+      message("c2", "❤️", parent.id, "ann"),
+    ];
+    const result = projectMessageReactions(messages);
+    expect(result.visibleMessages).toEqual([parent]);
+    expect([...result.reactions.get(parent.id)!]).toEqual([["👍", 1]]);
+    expect([...result.reactors.get(parent.id)!.get("👍")!]).toEqual([["bob", "Name bob"]]);
+  });
+  it("drops the reaction entry when every person toggled it off", () => {
+    const parent = message("parent", "Hello");
+    const result = projectMessageReactions([
+      parent,
+      message("one", "🎉", parent.id, "ann"),
+      message("two", "🎉", parent.id, "ann"),
+    ]);
+    expect(result.visibleMessages).toEqual([parent]);
+    expect(result.reactions.has(parent.id)).toBe(false);
   });
   it("keeps replies visible when their parent is outside the loaded page", () => {
     const reply = message("reply", "❤️", "old-parent");

@@ -829,15 +829,26 @@ export const Transcript = memo(function Transcript({
                         message.role === "user" && "justify-end",
                       )}
                     >
-                      {[...messageReactions].map(([emoji, count]) => (
-                        <span
-                          key={emoji}
-                          className="rounded-full border border-border bg-muted px-2 py-0.5 text-label"
-                        >
-                          {emoji}
-                          {count > 1 ? ` ${count}` : ""}
-                        </span>
-                      ))}
+                      {[...messageReactions].map(([emoji, count]) => {
+                        const mine = Boolean(
+                          meId && reactionView.reactors.get(message.id)?.get(emoji)?.has(meId),
+                        );
+                        return (
+                          <button
+                            key={emoji}
+                            type="button"
+                            aria-pressed={mine}
+                            aria-label={
+                              mine ? t`Remove your ${emoji} reaction` : t`React with ${emoji}`
+                            }
+                            className="rounded-full border border-border bg-muted px-2 py-0.5 text-label hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-ring"
+                            onClick={() => void onReact(message, emoji)}
+                          >
+                            {emoji}
+                            {count > 1 ? ` ${count}` : ""}
+                          </button>
+                        );
+                      })}
                     </div>
                   ) : null}
                 </div>
