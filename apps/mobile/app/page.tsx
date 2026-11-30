@@ -22,6 +22,7 @@ import { currentApiBase } from "../lib/api/api";
 import { useMobileTokens, useResolvedAppearance } from "../lib/native/native";
 import { HEADER_CONTROL_SIZE } from "../lib/native/native-controls";
 import { askPageBot } from "../lib/pages/page-ask";
+import { pageNativeBar, usePageHeader } from "../lib/pages/page-header";
 import { PageLoadFailure } from "../lib/pages/page-load-failure";
 import { usePageStateSaver } from "../lib/pages/page-state";
 import {
@@ -101,6 +102,18 @@ export default function PageScreen() {
     return () => controller.abort();
   }, [pageId, attempt]);
 
+  const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  // Where the system bar carries the buttons, the page scrolls under it instead of under round
+  // buttons drawn over it.
+  const nativeBar = pageNativeBar();
+  usePageHeader({
+    ready: loaded.status === "ready",
+    labels: { close: t`Close`, review: t`Review page`, share: t`Share` },
+    onClose: close,
+    onReview: () => router.push({ pathname: "/page-review", params: { pageId } }),
+    onShare: () => router.push({ pathname: "/page-share", params: { pageId } }),
+  });
+
   const openLink = useNativeLinkConfirm();
   // The app sees every touch on the WebView too (React Native's root handler, on iOS and Android),
   // and the page can't fake one.
@@ -165,9 +178,13 @@ export default function PageScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: pageBackground }]}>
       {loaded.status === "ready" ? (
-        // The page starts below the round buttons; its own top padding keeps the title clear.
+        // Round buttons: the page starts below them, its own top padding keeps the title clear.
+        // System bar: the page scrolls under it and its scroll view insets itself.
         <View
-          style={[styles.screen, { paddingTop: insets.top + HEADER_CONTROL_SIZE }]}
+          style={[
+            styles.screen,
+            nativeBar ? null : { paddingTop: insets.top + HEADER_CONTROL_SIZE },
+          ]}
           onTouchStart={({ nativeEvent }) => {
             // A second finger makes it a pinch.
             const { pageX, pageY, touches } = nativeEvent;
@@ -186,6 +203,7 @@ export default function PageScreen() {
           <SandboxedHtmlPreview
             html={loaded.document}
             background={pageBackground}
+            underHeader={nativeBar}
             onMessage={receive}
           />
         </View>
@@ -218,33 +236,35 @@ export default function PageScreen() {
           {t`Your changes aren't saved. Check your connection.`}
         </Text>
       ) : null}
-      <View pointerEvents="box-none" style={[styles.controls, { top: insets.top + 6 }]}>
-        <NativeActionButton
-          accessibilityLabel={t`Close`}
-          icon={{ ios: "xmark", android: "close", size: 20 }}
-          prominence="secondary"
-          style={round}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-        />
-        {loaded.status === "ready" ? (
-          <View style={styles.actions}>
-            <NativeActionButton
-              accessibilityLabel={t`Review page`}
-              icon={{ ios: "bubble", android: "chatbubble-outline", size: 20 }}
-              prominence="secondary"
-              style={round}
-              onPress={() => router.push({ pathname: "/page-review", params: { pageId } })}
-            />
-            <NativeActionButton
-              accessibilityLabel={t`Share`}
-              icon={{ ios: "square.and.arrow.up", android: "share-outline", size: 20 }}
-              prominence="secondary"
-              style={round}
-              onPress={() => router.push({ pathname: "/page-share", params: { pageId } })}
-            />
-          </View>
-        ) : null}
-      </View>
+      {nativeBar ? null : (
+        <View pointerEvents="box-none" style={[styles.controls, { top: insets.top + 6 }]}>
+          <NativeActionButton
+            accessibilityLabel={t`Close`}
+            icon={{ ios: "xmark", android: "close", size: 20 }}
+            prominence="secondary"
+            style={round}
+            onPress={close}
+          />
+          {loaded.status === "ready" ? (
+            <View style={styles.actions}>
+              <NativeActionButton
+                accessibilityLabel={t`Review page`}
+                icon={{ ios: "bubble", android: "chatbubble-outline", size: 20 }}
+                prominence="secondary"
+                style={round}
+                onPress={() => router.push({ pathname: "/page-review", params: { pageId } })}
+              />
+              <NativeActionButton
+                accessibilityLabel={t`Share`}
+                icon={{ ios: "square.and.arrow.up", android: "share-outline", size: 20 }}
+                prominence="secondary"
+                style={round}
+                onPress={() => router.push({ pathname: "/page-share", params: { pageId } })}
+              />
+            </View>
+          ) : null}
+        </View>
+      )}
     </View>
   );
 }

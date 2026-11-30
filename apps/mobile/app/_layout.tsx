@@ -93,6 +93,7 @@ import {
 import { useNotificationResponses } from "../lib/notifications/open-notification";
 import { invalidateWatchChat } from "../lib/notifications/watch-chat";
 import { startWorkActivities } from "../lib/notifications/work-activity";
+import { pageRouteOptions } from "../lib/pages/page-header";
 import { subscribeAppState } from "../lib/platform/app-foreground";
 import { setMobileMonitoringScreen } from "../lib/platform/monitoring";
 import {
@@ -577,7 +578,7 @@ function LayoutContent() {
                       <Stack.Screen
                         name="page"
                         options={{
-                          headerShown: false,
+                          ...pageRouteOptions(),
                           // An iPad shows a page as a sheet over the chat; a phone shows it whole.
                           presentation:
                             Platform.OS === "ios" && Platform.isPad

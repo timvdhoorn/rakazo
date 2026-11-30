@@ -19,6 +19,9 @@ const host = vi.hoisted(() => ({
   runtimeFails: false,
   theme: "light",
   readError: null as unknown,
+  nativeBar: false,
+  barOptions: [] as Record<string, unknown>[],
+  underHeader: undefined as boolean | undefined,
   headerAction: undefined as { label: string; onPress: () => void } | undefined,
   reviewSections: [] as PageSectionAnchor[],
   documentReady: undefined as Promise<void> | undefined,
@@ -60,8 +63,13 @@ vi.mock("expo-router", () => ({
     replace: (href: unknown) => host.went.push(href),
   }),
   useNavigation: () => ({
+    setOptions: (options: Record<string, unknown>) => host.barOptions.push(options),
     getState: () => ({ routes: [...host.routes, { name: "page" }], index: host.routes.length }),
   }),
+}));
+vi.mock("../native/native-controls", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../native/native-controls")>()),
+  iosAtLeast: () => host.nativeBar,
 }));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
 vi.mock("@rakazo/chat-ui/native", () => ({
@@ -87,7 +95,16 @@ vi.mock("../../components/native/native-action-button", () => ({
     ),
 }));
 vi.mock("../../components/media/sandboxed-html-preview", () => ({
-  SandboxedHtmlPreview: ({ html, onMessage }: { html: string; onMessage: typeof host.message }) => {
+  SandboxedHtmlPreview: ({
+    html,
+    onMessage,
+    underHeader,
+  }: {
+    html: string;
+    onMessage: typeof host.message;
+    underHeader?: boolean;
+  }) => {
+    host.underHeader = underHeader;
     host.html = html;
     host.message = onMessage;
     return null;
@@ -419,6 +436,37 @@ it("closes and shares the page with the native icon buttons", async () => {
   await act(async () => buttons[0]!.click());
   await act(async () => buttons[1]!.click());
   await act(async () => buttons[2]!.click());
+  expect(host.went).toEqual([
+    "back",
+    { pathname: "/page-review", params: { pageId: "page-1" } },
+    { pathname: "/page-share", params: { pageId: "page-1" } },
+  ]);
+  await act(async () => root.unmount());
+});
+
+it("hands close, review and share to the system bar when it is used", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  host.went = [];
+  host.barOptions = [];
+  host.nativeBar = true;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () => root.render(createElement(PageScreen)));
+  host.nativeBar = false;
+  // No round buttons are drawn over the page, and the page scrolls under the bar.
+  expect(container.querySelectorAll("button")).toHaveLength(0);
+  expect(host.underHeader).toBe(true);
+  const side = (options: Record<string, unknown> = {}, key: string) =>
+    (options[key] as () => { label: string; onPress: () => void }[])();
+  const loading = host.barOptions[0];
+  expect(side(loading, "unstable_headerLeftItems").map((item) => item.label)).toEqual(["Close"]);
+  expect(side(loading, "unstable_headerRightItems")).toEqual([]);
+  const ready = host.barOptions.at(-1);
+  const right = side(ready, "unstable_headerRightItems");
+  expect(right.map((item) => item.label)).toEqual(["Review page", "Share"]);
+  side(ready, "unstable_headerLeftItems")[0]?.onPress();
+  right[0]?.onPress();
+  right[1]?.onPress();
   expect(host.went).toEqual([
     "back",
     { pathname: "/page-review", params: { pageId: "page-1" } },

@@ -32,6 +32,7 @@ export function SandboxedHtmlPreview({
   scrollEnabled,
   onMessage,
   appShell = false,
+  underHeader = false,
 }: {
   html: string;
   /**
@@ -42,6 +43,11 @@ export function SandboxedHtmlPreview({
   /** Pages paint their own themed background; plain HTML is written for a white page. */
   background?: string;
   scrollEnabled?: boolean;
+  /**
+   * The view runs under a transparent native header (iOS): the scroll view takes the bar and the
+   * home indicator as content insets, so the document starts below the bar and scrolls under it.
+   */
+  underHeader?: boolean;
   /** A message the document posted; `answer` posts a reply back into the document. */
   onMessage?: (data: string, answer: (message: object) => void) => void;
 }) {
@@ -59,6 +65,8 @@ export function SandboxedHtmlPreview({
         // Left unset the library hands the scroll view a rate of 0 at every drag, which iOS clamps to
         // its slowest: a fling stops after a few points.
         decelerationRate="normal"
+        contentInsetAdjustmentBehavior={underHeader ? "automatic" : undefined}
+        automaticallyAdjustsScrollIndicatorInsets={underHeader ? true : undefined}
         injectedJavaScriptBeforeContentLoaded={
           onMessage && !appShell ? FORWARD_WINDOW_MESSAGES : undefined
         }

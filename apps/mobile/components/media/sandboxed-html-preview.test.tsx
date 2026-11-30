@@ -25,3 +25,19 @@ it("scrolls the document with the normal iOS deceleration", () => {
   expect(webView.mock.calls[0]?.[0]).toMatchObject({ decelerationRate: "normal" });
   act(() => root.unmount());
 });
+
+it("insets the scroll view for a native header only when asked", () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  webView.mockClear();
+  const root = createRoot(document.createElement("div"));
+  act(() =>
+    root.render(createElement(SandboxedHtmlPreview, { html: "<p>hi</p>", underHeader: true })),
+  );
+  expect(webView.mock.calls[0]?.[0]).toMatchObject({
+    contentInsetAdjustmentBehavior: "automatic",
+    automaticallyAdjustsScrollIndicatorInsets: true,
+  });
+  act(() => root.render(createElement(SandboxedHtmlPreview, { html: "<p>hi</p>" })));
+  expect(webView.mock.calls.at(-1)?.[0].contentInsetAdjustmentBehavior).toBeUndefined();
+  act(() => root.unmount());
+});
