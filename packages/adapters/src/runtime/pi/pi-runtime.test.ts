@@ -94,6 +94,37 @@ describe("describeToolActivity", () => {
     expect(describeToolActivity("mcp__demo-oauth__greet", {})).toBe("Using demo-oauth: greet");
   });
 
+  it("names a connector's tool by the connector's name and the tool in words", () => {
+    const tool = (name: string, toolName: string, serverName = "Acme"): ConnectorTool => ({
+      name,
+      description: "",
+      inputSchema: {},
+      serverName,
+      route: { connectorId: "mcp", resourceId: "server-1", toolName },
+    });
+    const tools = new Map(
+      [
+        tool("mcp__integration-1a2b3c4d__search_tickets", "search_tickets"),
+        tool("mcp__integration-1a2b3c4d__create__draft", "create__draft"),
+        tool("mcp__integration-5e6f7a8b__searchTickets", "searchTickets", "Globex"),
+        tool("mcp__integration-9c0d1e2f_____", "___"),
+      ].map((entry) => [entry.name, entry]),
+    );
+    const find = (name: string) => tools.get(name);
+    expect(describeToolActivity("mcp__integration-1a2b3c4d__search_tickets", {}, find)).toBe(
+      "Using Acme: search tickets",
+    );
+    expect(describeToolActivity("mcp__integration-1a2b3c4d__create__draft", {}, find)).toBe(
+      "Using Acme: create draft",
+    );
+    expect(describeToolActivity("mcp__integration-5e6f7a8b__searchTickets", {}, find)).toBe(
+      "Using Globex: search tickets",
+    );
+    expect(describeToolActivity("mcp__integration-9c0d1e2f_____", {}, find)).toBe(
+      "Using integration-9c0d1e2f: ___",
+    );
+  });
+
   it("truncates long details and collapses whitespace", () => {
     const long = `x${"y".repeat(200)}`;
     const line = describeToolActivity("shell", { command: `a\n\t${long}` });
