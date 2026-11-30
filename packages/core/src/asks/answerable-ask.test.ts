@@ -150,13 +150,34 @@ describe("dismissableAskMessageIds", () => {
         },
         { id: "question", runId: "run-1", blocks: [{ kind: "ask", status: "pending" }] },
         {
+          id: "options",
+          runId: "run-1",
+          blocks: [
+            { kind: "ask", status: "pending", actions: [{ id: "paris" }, { id: "london" }] },
+          ],
+        },
+        {
+          id: "answered-options",
+          runId: "run-1",
+          blocks: [{ kind: "ask", status: "answered", actions: [{ id: "paris" }] }],
+        },
+        {
+          id: "instructions",
+          runId: "run-1",
+          blocks: [
+            { kind: "ask", status: "pending", actions: [{ id: "allow" }], instructionUpdate: {} },
+          ],
+        },
+        {
           id: "approval",
           runId: "run-1",
           blocks: [{ kind: "ask", input: "secret", approvalEffectId: "effect", status: "pending" }],
         },
       ],
     };
-    expect(dismissableAskMessageIds(snapshot, "owner")).toEqual(new Set(["secret", "login"]));
+    expect(dismissableAskMessageIds(snapshot, "owner")).toEqual(
+      new Set(["secret", "login", "options"]),
+    );
     expect(dismissableAskMessageIds(snapshot, "member")).toEqual(new Set());
     expect(dismissableAskMessageIds(snapshot)).toEqual(new Set());
     expect(

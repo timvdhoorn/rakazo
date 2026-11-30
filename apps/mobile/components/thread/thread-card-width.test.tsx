@@ -523,6 +523,58 @@ describe("thread cards", () => {
     return question?.parentElement;
   }
 
+  function renderQuestion(
+    ask: Partial<Extract<MessageBlock, { kind: "ask" }>>,
+    onAnswer: BubbleProps["onAnswer"] = async () => undefined,
+    canDismiss = true,
+  ) {
+    const message = {
+      id: "message-1",
+      role: "bot",
+      blocks: [
+        {
+          kind: "ask",
+          text: "Which plan?",
+          status: "pending",
+          actions: [
+            { id: "yes", label: "Yes" },
+            { id: "no", label: "No" },
+          ],
+          ...ask,
+        },
+      ],
+    } as MobileMessage;
+    act(() =>
+      root.render(
+        <Bubble message={message} canAnswer canDismiss={canDismiss} onAnswer={onAnswer} />,
+      ),
+    );
+  }
+  const closeButton = () => container.querySelector("button[aria-label=Dismiss]");
+
+  it("dismisses an open question from its close button instead of answering it", () => {
+    const onAnswer = vi.fn(async () => undefined);
+    renderQuestion({}, onAnswer);
+    act(() => (closeButton() as HTMLButtonElement).click());
+    expect(onAnswer).toHaveBeenCalledWith(expect.anything(), "", undefined, true);
+  });
+
+  it("offers no close button to someone who cannot dismiss, or on a closed question", () => {
+    renderQuestion({}, undefined, false);
+    expect(closeButton()).toBeNull();
+    renderQuestion({ status: "answered", answer: "", dismissed: true });
+    expect(closeButton()).toBeNull();
+  });
+
+  it("shows a dismissed question with its options dimmed, no answer line and the state in its title", () => {
+    renderQuestion({ status: "answered", answer: "", dismissed: true });
+    expect(container.querySelector("[aria-label='Which plan?, Dismissed']")).not.toBeNull();
+    expect(container.textContent).not.toContain("Answered");
+    const buttons = [...container.querySelectorAll("button")];
+    expect(buttons).toHaveLength(2);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+  });
+
   it.each([false, true])(
     "keeps text passive when surface gestures are enabled: %s",
     (doubleTapSurface) => {

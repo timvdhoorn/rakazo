@@ -4,7 +4,14 @@ type AskSnapshot = {
   messages: readonly {
     id: string;
     runId?: string | null;
-    blocks: readonly { kind: string; status?: string; input?: string; approvalEffectId?: string }[];
+    blocks: readonly {
+      kind: string;
+      status?: string;
+      input?: string;
+      approvalEffectId?: string;
+      actions?: readonly unknown[];
+      instructionUpdate?: unknown;
+    }[];
   }[];
   run?: { id: string; status: string; userId?: string } | null;
   activeRuns?: readonly { id: string; status: string; userId?: string }[];
@@ -39,7 +46,7 @@ export function answerableAskMessageIds(
   return answerable;
 }
 
-/** Secret requests can only be dismissed by the user of their run. */
+/** Secret requests and option questions can only be dismissed by the user of their run. */
 export function dismissableAskMessageIds(
   snapshot: AskSnapshot | null,
   userId?: string,
@@ -56,7 +63,15 @@ export function dismissableAskMessageIds(
     if (
       message.runId &&
       ownedRunIds.has(message.runId) &&
-      message.blocks.some((block) => isSecretAskBlock(block) && block.status !== "answered")
+      message.blocks.some(
+        (block) =>
+          block.status !== "answered" &&
+          (isSecretAskBlock(block) ||
+            (block.kind === "ask" &&
+              Boolean(block.actions?.length) &&
+              !block.approvalEffectId &&
+              !block.instructionUpdate)),
+      )
     ) {
       dismissable.add(message.id);
     }

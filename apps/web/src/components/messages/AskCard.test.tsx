@@ -488,6 +488,77 @@ it("leaves an unanswered question's options as plain actions", async () => {
   expect(container.querySelector(".sr-only")).toBeNull();
 });
 
+const cityBlock: AskBlock = {
+  kind: "ask",
+  text: "Which city?",
+  status: "pending",
+  actions: [
+    { id: "paris", label: "Paris" },
+    { id: "london", label: "London" },
+  ],
+};
+const dismissButton = () =>
+  container.querySelector<HTMLButtonElement>("button[aria-label=Dismiss]");
+
+it("dismisses an open question with its close button instead of answering it", async () => {
+  const onAnswer = vi.fn(async () => undefined);
+  const onDismiss = vi.fn(async () => undefined);
+  await render(cityBlock, onDismiss, onAnswer);
+  expect(container.querySelector("button")).toBe(dismissButton());
+
+  await act(async () => dismissButton()!.click());
+
+  expect(onDismiss).toHaveBeenCalledOnce();
+  expect(onAnswer).not.toHaveBeenCalled();
+  expect(dismissButton()).toBeNull();
+  expect(container.querySelector(".sr-only")?.textContent).toBe("Dismissed");
+  expect(button("AParis")!.disabled).toBe(true);
+  expect(button("BLondon")!.disabled).toBe(true);
+});
+
+it("keeps a question open and says so when dismissing it fails", async () => {
+  await render(
+    cityBlock,
+    async () => {
+      throw new Error("offline");
+    },
+    undefined,
+  );
+  await act(async () => dismissButton()!.click());
+  expect(container.querySelector(".text-destructive")).not.toBeNull();
+  expect(dismissButton()).not.toBeNull();
+  expect(button("AParis")!.disabled).toBe(false);
+});
+
+it("offers no close button once a question is answered or dismissed, or to someone who cannot dismiss", async () => {
+  await render({ ...cityBlock, status: "answered", answer: "paris" });
+  expect(dismissButton()).toBeNull();
+  await render({ ...cityBlock, status: "answered", answer: "", dismissed: true });
+  expect(dismissButton()).toBeNull();
+  expect(container.querySelector(".sr-only")?.textContent).toBe("Dismissed");
+  expect(button("AParis")!.disabled).toBe(true);
+  await act(async () =>
+    root.render(
+      <AskCard
+        block={cityBlock}
+        canAnswer
+        canDismiss={false}
+        onAnswer={async () => undefined}
+        onDismiss={async () => undefined}
+      />,
+    ),
+  );
+  expect(dismissButton()).toBeNull();
+});
+
+it("moves focus to the card after an answer instead of leaving it on the page", async () => {
+  await render(cityBlock);
+  const option = button("AParis")!;
+  option.focus();
+  await act(async () => option.click());
+  expect(document.activeElement).toBe(container.querySelector("[data-testid=question-card]"));
+});
+
 it("announces a pending question nobody can answer any more as dismissed", async () => {
   await act(async () =>
     root.render(

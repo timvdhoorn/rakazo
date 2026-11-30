@@ -22,8 +22,8 @@ import {
   DropdownMenuTrigger,
   Textarea,
 } from "@rakazo/ui-web";
-import { Check, MoreHorizontal } from "lucide-react";
-import { useState } from "react";
+import { Check, MoreHorizontal, X } from "lucide-react";
+import { useRef, useState } from "react";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc as selectedSpaceRpc } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
@@ -158,8 +158,10 @@ export function AskCard(props: AskCardProps) {
 function PromptAskCard({
   block,
   canAnswer,
+  canDismiss,
   answerIsSeparate,
   onAnswer,
+  onDismiss,
   rpc = selectedSpaceRpc,
   onOpenAgentImport,
 }: AskCardProps) {
@@ -170,8 +172,11 @@ function PromptAskCard({
   const [undone, setUndone] = useState(false);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const submitting = pendingAction !== null;
-  const answered = block.status === "answered" || acceptedAnswer !== undefined;
+  const [closed, setClosed] = useState(false);
+  const [dismissing, setDismissing] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const submitting = pendingAction !== null || dismissing;
+  const answered = block.status === "answered" || acceptedAnswer !== undefined || closed;
   const answeredQuestion = answered && isQuestionAskBlock(block);
   const displayedAnswer = block.status === "answered" ? block.answer : acceptedAnswer;
   const approvalActions = isApprovalAskBlock(block) ? block.actions : undefined;
@@ -211,6 +216,21 @@ function PromptAskCard({
     displayedAnswer !== "approved"
       ? displayedAnswer
       : undefined;
+  // Closing a question answers nothing: the run is told it was dismissed.
+  async function dismissQuestion() {
+    if (submitting) return;
+    setDismissing(true);
+    setError(null);
+    try {
+      await onDismiss();
+      setClosed(true);
+      cardRef.current?.focus({ preventScroll: true });
+    } catch (err) {
+      setError(errorText(err, t`Could not dismiss this question`));
+    } finally {
+      setDismissing(false);
+    }
+  }
   async function submitAnswer(value: string) {
     if (submitting || !value.trim()) return;
     const submitValue = value.trim();
@@ -219,6 +239,8 @@ function PromptAskCard({
     try {
       await onAnswer(submitValue);
       setAcceptedAnswer(submitValue);
+      // The pressed option disables and loses focus; keep keyboard users in the chat, not on the page body.
+      cardRef.current?.focus({ preventScroll: true });
     } catch (err) {
       setError(errorText(err, t`Could not submit this answer`));
     } finally {
@@ -281,8 +303,11 @@ function PromptAskCard({
       </BuiCard>
     );
 
+  const canClose = optionQuestion && optionState === "open" && canDismiss;
   return (
     <BuiCard
+      ref={cardRef}
+      tabIndex={optionQuestion ? -1 : undefined}
       data-testid={
         routineUpdate
           ? "routine-approval-card"
@@ -296,6 +321,7 @@ function PromptAskCard({
         "w-full min-w-0 px-5 py-4",
         routineUpdate ? "max-w-md" : "max-w-xl",
         answeredQuestion && !optionQuestion && "opacity-50 [&_button:disabled]:opacity-100",
+        optionQuestion && "relative outline-none",
       )}
     >
       <div
@@ -303,6 +329,7 @@ function PromptAskCard({
           "text-body-lg leading-[1.5] text-foreground",
           routineUpdate && "font-semibold",
           optionQuestion && optionState !== "open" && "text-foreground/55",
+          canClose && "pe-8",
         )}
       >
         {block.instructionUpdate ? (
@@ -311,6 +338,18 @@ function PromptAskCard({
           <ChatMarkdown>{block.text}</ChatMarkdown>
         )}
       </div>
+      {canClose ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t`Dismiss`}
+          disabled={submitting}
+          onClick={() => void dismissQuestion()}
+          className="absolute end-2 top-2 text-foreground/40 hover:text-foreground/70"
+        >
+          <X aria-hidden />
+        </Button>
+      ) : null}
       {routineUpdate ? (
         <RoutineApprovalDetail review={routineUpdate} />
       ) : block.receipt ? (
@@ -380,7 +419,11 @@ function PromptAskCard({
           ))}
           {optionState === "dismissed" ? (
             <span className="sr-only">
-              {block.expired ? t`Expired` : answered ? t`Answered` : t`Dismissed`}
+              {block.expired
+                ? t`Expired`
+                : answered && !block.dismissed && !closed
+                  ? t`Answered`
+                  : t`Dismissed`}
             </span>
           ) : null}
         </div>

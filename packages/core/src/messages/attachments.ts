@@ -305,6 +305,9 @@ function blockHistoryText(block: MessageBlock): string {
           )
       : [];
     const question = `${block.text}${options.join("")}${detail}`;
+    if (isQuestionAskBlock(block) && block.status === "answered" && block.dismissed === true) {
+      return `${question}\nDismissed by the user, no answer given.`;
+    }
     if (block.status !== "answered" || !block.answer) return question;
     const choice = block.actions?.find((action) => action.id === block.answer);
     return `${question}\nAnswer: ${choice?.label ?? block.answer}`;

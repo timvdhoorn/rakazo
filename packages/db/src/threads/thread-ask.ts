@@ -140,7 +140,7 @@ export interface AnswerRunInput {
   username?: string;
   /** Only for a login card: false uses the login for this run only instead of saving it. */
   remember?: false;
-  /** Turns down a pending secret request; only the run's user can, and nothing is stored. */
+  /** Turns down a pending secret request or option question; only the run's user can, and nothing is stored. */
   dismiss?: boolean;
   /** Ends an approval card nobody answered in time, as a deny the run is told expired. */
   expired?: boolean;
@@ -156,6 +156,8 @@ export const APPROVAL_EXPIRED_RESULT = {
 /** What request_secret returns to the bot once the user dismissed its card. */
 const DISMISSED_SECRET_RESULT = { ok: false, dismissed: true } as const;
 const DISMISSED_SECRET_PROMPT = "The user dismissed this request.";
+const DISMISSED_QUESTION_PROMPT =
+  "The user dismissed your question without answering it. Do not ask it again.";
 
 export interface RunSecretWriter {
   withPrepared?<T>(
@@ -277,8 +279,9 @@ async function commitAnswerRunInput(
   const choiceAsk = !approvalAsk && !secretAsk && Boolean(pendingAsk.actions?.length);
   const selectedChoice = choiceAsk ? resolveAskChoice(input.answer, pendingAsk.actions) : undefined;
   const dismissed = Boolean(input.dismiss);
-  // A secret request can be turned down; every other card needs an answer.
-  if (dismissed && (!secretAsk || input.answer)) return null;
+  const questionAsk = choiceAsk && !pendingAsk.approvalEffectId && !pendingAsk.instructionUpdate;
+  // A secret request or an option question can be turned down; every other card needs an answer.
+  if (dismissed && (!(secretAsk || questionAsk) || input.answer)) return null;
   const expired = Boolean(input.expired);
   if (expired && (!approvalAsk || input.answer !== "deny")) return null;
   const secretRequest = {
@@ -289,6 +292,7 @@ async function commitAnswerRunInput(
   };
   if (
     dismissed &&
+    secretAsk &&
     !(await tx.externalEffect.findFirst({ where: secretRequest, select: { id: true } }))
   )
     return null;
@@ -485,6 +489,19 @@ async function commitAnswerRunInput(
         );
       }
     }
+  } else if (dismissed && questionAsk) {
+    // The question stays unanswered: the run is told it was dismissed, not handed a reply.
+    await tx.task.update({
+      where: { id: run.taskId },
+      data: {
+        prompt: resumePrompt(
+          { ...run, trigger: resumedTrigger },
+          pendingAsk.text,
+          DISMISSED_QUESTION_PROMPT,
+        ),
+      },
+      select: { id: true },
+    });
   } else if (dismissed) {
     // Nothing is stored. The bot's request_secret call returns the dismissal, and the resumed
     // run is told why.

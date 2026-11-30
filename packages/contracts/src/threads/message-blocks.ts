@@ -171,7 +171,7 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     answer: z.string().optional(),
     /** Composer message that durably records this answer; absent on older or card-only replies. */
     answerMessageId: z.string().optional(),
-    /** A secret request the user dismissed instead of answering. */
+    /** A secret request or option question the user dismissed instead of answering. */
     dismissed: z.literal(true).optional(),
     /** An approval nobody answered before an unattended run's card expired; it was not done. */
     expired: z.literal(true).optional(),

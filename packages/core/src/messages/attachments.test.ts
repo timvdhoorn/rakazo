@@ -460,6 +460,24 @@ describe("ask history", () => {
         { kind: "ask", text: "Which city?", status: "answered", answer: "Lisbon" },
       ]),
     ).toBe("Which city?\nAnswer: Lisbon");
+    // A dismissed question says so, so a later turn does not ask it again; a typed "Dismissed" is an answer.
+    expect(
+      blocksToAgentHistoryText([
+        {
+          kind: "ask",
+          text: "Which city?",
+          actions,
+          status: "answered",
+          answer: "",
+          dismissed: true,
+        },
+      ]),
+    ).toBe("Which city?\nA. Berlin\nB. Paris\nDismissed by the user, no answer given.");
+    expect(
+      blocksToAgentHistoryText([
+        { kind: "ask", text: "Which city?", status: "answered", answer: "Dismissed" },
+      ]),
+    ).toBe("Which city?\nAnswer: Dismissed");
     expect(
       blocksToAgentHistoryText([
         { kind: "ask", text: "API key", input: "secret", status: "answered", answer: "" },

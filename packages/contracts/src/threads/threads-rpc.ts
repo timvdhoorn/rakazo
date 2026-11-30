@@ -169,7 +169,7 @@ export const threadsRpc = {
             username: z.string().min(1).max(512).optional(),
             /** Only for a login card: use the login for this run only instead of saving it. */
             remember: z.literal(false).optional(),
-            /** Turns down a pending secret request; `answer` is then empty. */
+            /** Turns down a pending secret request or option question; `answer` is then empty. */
             dismiss: z.literal(true).optional(),
           })
           .refine(

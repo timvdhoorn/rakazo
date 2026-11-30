@@ -3834,7 +3834,7 @@ describe("answerRunInput approvals", () => {
     });
   });
 
-  describe("dismissing a secret request", () => {
+  describe("dismissing a secret request or an option question", () => {
     const login = {
       name: "example_login",
       origin: "https://login.example.test",
@@ -3953,6 +3953,59 @@ describe("answerRunInput approvals", () => {
       });
     });
 
+    describe("an option question", () => {
+      const question = {
+        kind: "ask",
+        text: "Which city?",
+        status: "pending",
+        actions: [
+          { id: "paris", label: "Paris" },
+          { id: "london", label: "London" },
+        ],
+      };
+
+      it("resumes the run told it was dismissed, with no answer stored and no secret effect touched", async () => {
+        const h = setup({ block: question, effect: null });
+
+        await expect(h.dismiss()).resolves.toBe(true);
+
+        expect(h.tx.run.updateMany).toHaveBeenCalledWith(
+          expect.objectContaining({ data: expect.objectContaining({ status: "queued" }) }),
+        );
+        expect(h.tx.externalEffect.updateMany).not.toHaveBeenCalled();
+        expect(h.tx.task.update).toHaveBeenCalledWith({
+          where: { id: "task-1" },
+          data: {
+            prompt: "The user dismissed your question without answering it. Do not ask it again.",
+          },
+          select: { id: true },
+        });
+        expect(h.tx.message.update).toHaveBeenCalledWith({
+          where: { id: "message-1" },
+          data: { blocks: [{ ...question, status: "answered", answer: "", dismissed: true }] },
+        });
+      });
+
+      it("keeps a background run's instructions in the resumed prompt", async () => {
+        const h = setup({ block: question, trigger: "routine" });
+        await expect(h.dismiss()).resolves.toBe(true);
+        expect(h.tx.task.update).toHaveBeenCalledWith({
+          where: { id: "task-1" },
+          data: {
+            prompt:
+              "Sign in to the example site\n\nWhich city?\nAnswer: The user dismissed your question without answering it. Do not ask it again.",
+          },
+          select: { id: true },
+        });
+      });
+
+      it("rejects a dismissal from another member of the space", async () => {
+        const h = setup({ block: question, ownerId: "owner" });
+        await expect(h.dismiss()).resolves.toBe(false);
+        expect(h.tx.message.update).not.toHaveBeenCalled();
+      });
+    });
+
     it("keeps a background run's instructions in the resumed prompt", async () => {
       const h = setup({ trigger: "routine" });
       await expect(h.dismiss()).resolves.toBe(true);
@@ -3969,7 +4022,7 @@ describe("answerRunInput approvals", () => {
     it.each([
       ["another member of the space", { ownerId: "owner" }, {}],
       [
-        "a question card",
+        "a question without options",
         {
           block: { kind: "ask", text: "Which city?", status: "pending" },
         },

@@ -462,6 +462,8 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
     const question = isQuestionAskBlock(askBlock);
     const answered = askBlock.status === "answered";
     const answeredQuestion = question && answered;
+    const dismissedQuestion = answeredQuestion && askBlock.dismissed === true;
+    const canClose = question && canAnswer && canDismiss && !answered;
     const selectedChoice = answeredQuestion
       ? resolveAskChoice(askBlock.answer ?? "", askBlock.actions)
       : undefined;
@@ -492,15 +494,46 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
               {askBlock.text ? (
                 <Text
                   {...actionProps}
+                  // A dismissed card draws no state text, so screen readers get it from the title.
+                  accessibilityLabel={
+                    dismissedQuestion
+                      ? `${plainAskTitle(askBlock.text)}, ${t`Dismissed`}`
+                      : undefined
+                  }
                   style={{
                     color: answeredQuestion ? tokens.mutedForeground : tokens.foreground,
                     ...typeScale.cardTitle,
+                    // Room for the close button.
+                    paddingRight: canClose ? 30 : 0,
                   }}
                 >
                   {askBlock.instructionUpdate
                     ? t`Update instructions?`
                     : plainAskTitle(askBlock.text)}
                 </Text>
+              ) : null}
+              {canClose ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t`Dismiss`}
+                  onPress={() => void onAnswer(message, "", undefined, true)}
+                  style={{
+                    position: "absolute",
+                    top: -6,
+                    right: -8,
+                    width: 44,
+                    height: 44,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <NativeSymbol
+                    ios="xmark"
+                    android="close"
+                    size={14}
+                    color={tokens.mutedForeground}
+                  />
+                </Pressable>
               ) : null}
               {askBlock.routineUpdate ? (
                 <RoutineApprovalDetail review={askBlock.routineUpdate} />
@@ -537,7 +570,9 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                   onAnswer={(answer) => onAnswer(message, answer)}
                 />
               ) : null}
-              {separateAnswers?.has(askBlock) || selectedChoice ? null : answered ? (
+              {separateAnswers?.has(askBlock) ||
+              selectedChoice ||
+              dismissedQuestion ? null : answered ? (
                 <Text
                   {...actionProps}
                   style={{
