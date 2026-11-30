@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { MessageReaction, ThreadMessage } from "@rakazo/contracts";
+import { MESSAGE_REACTIONS } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -173,6 +174,43 @@ it("offers Reply once: as a button on the rail, not again in the More menu", asy
   await click(document.querySelector<HTMLButtonElement>('button[aria-label="More"]'));
   expect(menuItem("Copy")).toBeDefined();
   expect(menuItem("Reply")).toBeUndefined();
+});
+
+it("opens the menu from a long press on the bubble, with Reply and the reactions the rail holds on hover", async () => {
+  const onReply = vi.fn();
+  const onReact = vi.fn<(message: ThreadMessage, reaction: MessageReaction) => Promise<void>>();
+  act(() =>
+    root.render(
+      <div>
+        <p>Answer text</p>
+        <MessageHoverActions
+          message={message}
+          side="start"
+          onReply={onReply}
+          onMarkUnread={vi.fn()}
+          onReact={onReact}
+        />
+      </div>,
+    ),
+  );
+  vi.useFakeTimers();
+  const bubble = container.querySelector("div > div") as HTMLElement;
+  const text = container.querySelector("p") as HTMLElement;
+  expect(bubble).not.toBeNull();
+  // The rail's parent is the bubble the press listens on; the text is a child of it.
+  bubble.append(text);
+  const down = new MouseEvent("pointerdown", { bubbles: true, clientX: 20, clientY: 30 });
+  Object.assign(down, { pointerType: "touch", isPrimary: true });
+  act(() => {
+    text.dispatchEvent(down);
+    vi.advanceTimersByTime(500);
+  });
+  vi.useRealTimers();
+
+  expect(menuItem("Reply")).toBeDefined();
+  expect(document.querySelector('[role="group"][aria-label="Reactions"]')).not.toBeNull();
+  await click(document.querySelector<HTMLElement>('[aria-label="Reactions"] [role="menuitem"]'));
+  expect(onReact).toHaveBeenCalledWith(message, MESSAGE_REACTIONS[0]);
 });
 
 it("names the action group after the message so each message's buttons are told apart", () => {

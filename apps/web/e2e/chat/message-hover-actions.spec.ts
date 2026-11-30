@@ -434,30 +434,26 @@ test.describe("touch message actions", () => {
       .filter({ has: botText })
       .first();
     const rail = row.getByTestId("message-hover-rail");
-    await expect(rail).toHaveCSS("opacity", "1");
-    await expect(rail.getByRole("button", { name: "Reply", exact: true })).toBeVisible();
+    // Touch has no visible rail: it is clipped away until a key focuses it.
+    await expect(rail).toHaveCSS("width", "1px");
     const botBubble = row.getByTestId("message-bot-bubble").first();
-    const bubbleBox = await botBubble.boundingBox();
-    const railBox = await rail.boundingBox();
-    expect(bubbleBox).not.toBeNull();
-    expect(railBox).not.toBeNull();
-    expect(railBox!.y).toBeGreaterThanOrEqual(bubbleBox!.y + bubbleBox!.height - 1);
-    expect(railBox!.x - bubbleBox!.x).toBeLessThan(8);
     await expectNoTouchSideGutter(row.getByTestId("message-bubble-frame"));
-    await captureScreenshot(page, testInfo, "message-actions-touch-row");
-    await rail.getByRole("button", { name: "React", exact: true }).tap();
-    await expect(page.getByRole("button", { name: "🎉", exact: true })).toBeVisible();
-    await captureScreenshot(page, testInfo, "message-reaction-picker-touch");
-    await page.getByRole("button", { name: "🎉", exact: true }).tap();
-    await expect(row.getByTestId("message-reactions")).toHaveText("🎉");
-    await rail.getByRole("button", { name: "React", exact: true }).tap();
-    await page.getByRole("button", { name: "🎉", exact: true }).tap();
-    await expect(row.getByTestId("message-reactions")).toHaveText("🎉 2");
-    await rail.getByRole("button", { name: "More" }).tap();
-    await expect(page.getByRole("menuitem", { name: "Copy" })).toBeVisible();
-    await expect(page.getByRole("menu")).toBeVisible();
-    await expect(page.getByRole("menu").locator("time")).toHaveCount(0);
+    const press = () =>
+      botBubble.dispatchEvent("pointerdown", {
+        pointerType: "touch",
+        isPrimary: true,
+        bubbles: true,
+        clientX: 40,
+        clientY: 40,
+      });
+    await press();
+    await expect(page.getByRole("menuitem", { name: "Reply", exact: true })).toBeVisible();
     await captureScreenshot(page, testInfo, "message-actions-touch-menu");
+    await page.getByRole("menuitem", { name: "🎉", exact: true }).click();
+    await expect(row.getByTestId("message-reactions")).toHaveText("🎉");
+    await press();
+    await page.getByRole("menuitem", { name: "Reply", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Cancel reply" })).toBeVisible();
     await page.keyboard.press("Escape");
     const composer = page.getByRole("combobox", { name: /^Message/ });
     await sendComposerMessage(page, composer, `touch-width-${Date.now()}`);
@@ -471,9 +467,6 @@ test.describe("touch message actions", () => {
     // The row shows before the server stores the send and is then replaced; measure the stored one.
     await expectStoredSend(userRow);
     await expectNoTouchSideGutter(userRow.getByTestId("message-bubble-frame"));
-    await rail.scrollIntoViewIfNeeded();
-    await rail.getByRole("button", { name: "Reply", exact: true }).tap();
-    await expect(page.getByRole("button", { name: "Cancel reply" })).toBeVisible();
   });
 });
 
