@@ -1,6 +1,4 @@
 import type { NativeStackNavigationOptions } from "expo-router";
-import { useNavigation } from "expo-router";
-import { useLayoutEffect, useRef } from "react";
 import { iosAtLeast } from "../native/native-controls";
 
 type PageHeaderActions = {
@@ -21,10 +19,8 @@ export function pageRouteOptions(): NativeStackNavigationOptions {
   if (!pageNativeBar()) return { headerShown: false };
   return {
     headerShown: true,
-    title: "",
     headerTitle: "",
     headerTransparent: true,
-    headerStyle: { backgroundColor: "transparent" },
     headerBackVisible: false,
   };
 }
@@ -44,7 +40,6 @@ export function pageHeaderOptions(
       {
         type: "button",
         label: labels.close,
-        accessibilityLabel: labels.close,
         icon: { type: "sfSymbol", name: "xmark" },
         onPress: actions.onClose,
       },
@@ -55,48 +50,16 @@ export function pageHeaderOptions(
             {
               type: "button",
               label: labels.review,
-              accessibilityLabel: labels.review,
               icon: { type: "sfSymbol", name: "bubble" },
               onPress: actions.onReview,
             },
             {
               type: "button",
               label: labels.share,
-              accessibilityLabel: labels.share,
               icon: { type: "sfSymbol", name: "square.and.arrow.up" },
               onPress: actions.onShare,
             },
           ]
         : [],
   };
-}
-
-/** Puts the page's bar items in place when the system bar is used; a press runs the latest handler. */
-export function usePageHeader({
-  ready,
-  labels,
-  onClose,
-  onReview,
-  onShare,
-}: PageHeaderActions & { ready: boolean; labels: PageHeaderLabels }) {
-  const navigation = useNavigation();
-  const latest = useRef({ onClose, onReview, onShare });
-  useLayoutEffect(() => {
-    latest.current = { onClose, onReview, onShare };
-  });
-  const { close, review, share } = labels;
-  useLayoutEffect(() => {
-    if (!pageNativeBar()) return;
-    navigation.setOptions(
-      pageHeaderOptions(
-        ready,
-        { close, review, share },
-        {
-          onClose: () => latest.current.onClose(),
-          onReview: () => latest.current.onReview(),
-          onShare: () => latest.current.onShare(),
-        },
-      ),
-    );
-  }, [navigation, ready, close, review, share]);
 }

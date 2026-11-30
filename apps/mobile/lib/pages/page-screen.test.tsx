@@ -53,7 +53,14 @@ vi.mock("expo-clipboard", () => ({
     return true;
   },
 }));
+vi.mock("expo-router/react-navigation", () => ({ useHeaderHeight: () => 96 }));
 vi.mock("expo-router", () => ({
+  Stack: {
+    Screen: ({ options }: { options: Record<string, unknown> }) => {
+      host.barOptions.push(options);
+      return null;
+    },
+  },
   useFocusEffect: () => {},
   useLocalSearchParams: () => ({ pageId: "page-1" }),
   useRouter: () => ({
@@ -63,7 +70,6 @@ vi.mock("expo-router", () => ({
     replace: (href: unknown) => host.went.push(href),
   }),
   useNavigation: () => ({
-    setOptions: (options: Record<string, unknown>) => host.barOptions.push(options),
     getState: () => ({ routes: [...host.routes, { name: "page" }], index: host.routes.length }),
   }),
 }));

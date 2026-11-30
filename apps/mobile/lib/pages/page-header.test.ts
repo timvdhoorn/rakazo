@@ -1,7 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const host = vi.hoisted(() => ({ native: true }));
-vi.mock("expo-router", () => ({ useNavigation: () => ({ setOptions: () => {} }) }));
 vi.mock("../native/native-controls", () => ({ iosAtLeast: () => host.native }));
 
 const { pageHeaderOptions, pageNativeBar, pageRouteOptions } = await import("./page-header");
@@ -62,7 +61,7 @@ it("shows a transparent titleless system bar, and none where it is unsupported",
   expect(pageRouteOptions()).toMatchObject({
     headerShown: true,
     headerTransparent: true,
-    title: "",
+    headerTitle: "",
     headerBackVisible: false,
   });
   host.native = false;

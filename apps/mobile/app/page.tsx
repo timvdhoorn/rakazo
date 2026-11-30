@@ -12,7 +12,8 @@ import {
 } from "@rakazo/core";
 import { webTokensForAppearance } from "@rakazo/ui-tokens";
 import * as Clipboard from "expo-clipboard";
-import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -22,7 +23,7 @@ import { currentApiBase } from "../lib/api/api";
 import { useMobileTokens, useResolvedAppearance } from "../lib/native/native";
 import { HEADER_CONTROL_SIZE } from "../lib/native/native-controls";
 import { askPageBot } from "../lib/pages/page-ask";
-import { pageNativeBar, usePageHeader } from "../lib/pages/page-header";
+import { pageHeaderOptions, pageNativeBar } from "../lib/pages/page-header";
 import { PageLoadFailure } from "../lib/pages/page-load-failure";
 import { usePageStateSaver } from "../lib/pages/page-state";
 import {
@@ -46,6 +47,7 @@ export default function PageScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
   const { t } = useLingui();
   const tokens = useMobileTokens();
   const theme = useResolvedAppearance();
@@ -106,13 +108,6 @@ export default function PageScreen() {
   // Where the system bar carries the buttons, the page scrolls under it instead of under round
   // buttons drawn over it.
   const nativeBar = pageNativeBar();
-  usePageHeader({
-    ready: loaded.status === "ready",
-    labels: { close: t`Close`, review: t`Review page`, share: t`Share` },
-    onClose: close,
-    onReview: () => router.push({ pathname: "/page-review", params: { pageId } }),
-    onShare: () => router.push({ pathname: "/page-share", params: { pageId } }),
-  });
 
   const openLink = useNativeLinkConfirm();
   // The app sees every touch on the WebView too (React Native's root handler, on iOS and Android),
@@ -177,6 +172,19 @@ export default function PageScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: pageBackground }]}>
+      {nativeBar ? (
+        <Stack.Screen
+          options={pageHeaderOptions(
+            loaded.status === "ready",
+            { close: t`Close`, review: t`Review page`, share: t`Share` },
+            {
+              onClose: close,
+              onReview: () => router.push({ pathname: "/page-review", params: { pageId } }),
+              onShare: () => router.push({ pathname: "/page-share", params: { pageId } }),
+            },
+          )}
+        />
+      ) : null}
       {loaded.status === "ready" ? (
         // Round buttons: the page starts below them, its own top padding keeps the title clear.
         // System bar: the page scrolls under it and its scroll view insets itself.
@@ -227,7 +235,7 @@ export default function PageScreen() {
           style={[
             styles.saveFailed,
             {
-              top: insets.top + HEADER_CONTROL_SIZE + 10,
+              top: (nativeBar ? headerHeight : insets.top + HEADER_CONTROL_SIZE) + 10,
               color: tokens.destructive,
               backgroundColor: pageBackground,
             },
